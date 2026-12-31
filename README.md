@@ -1,0 +1,54 @@
+# El Impostor
+
+El juego del impostor para jugar en casa, cada uno con su móvil. El anfitrión crea una sala, comparte el enlace o el QR y empieza la partida. Las palabras se dicen en voz alta: no hay chat ni nada que escribir.
+
+## Arrancar
+
+Con Node 18 o superior. No hay que instalar dependencias.
+
+```bash
+npm start
+```
+
+La consola muestra dos direcciones. Abre cualquiera, crea la sala y pasa el enlace. Los móviles tienen que estar en la misma wifi que el ordenador. Si macOS pregunta si permites conexiones entrantes, acepta.
+
+Con Docker hay que indicar la dirección del ordenador, porque desde dentro del contenedor no se puede averiguar:
+
+```bash
+docker build -t impostor .
+docker run --rm -p 3000:3000 -e PUBLIC_URL=http://$(ipconfig getifaddr en0):3000 impostor
+```
+
+## Jugar desde fuera de casa
+
+Publícalo en cualquier servidor que ejecute Node o Docker, detrás de https, y define `PUBLIC_URL=https://tu-dominio`. Con https, además, la pantalla del móvil no se apaga durante la partida.
+
+Para un rato, sirve un túnel: `cloudflared tunnel --url http://localhost:3000`. Abre tú también la dirección que te dé, y el enlace de invitación saldrá bien.
+
+Debe haber un solo proceso: las salas viven en memoria y se pierden al reiniciar. Se borran tras 6 horas sin uso.
+
+| Variable | Para qué | Por defecto |
+| --- | --- | --- |
+| `PORT` | Puerto | `3000` |
+| `PUBLIC_URL` | Dirección que llevan los enlaces y el QR | La que se use en el navegador |
+
+## Reglas
+
+- De 3 a 20 jugadores. Impostores: 1 hasta 6 jugadores, 2 de 7 a 10, 3 de 11 a 15 y 4 desde 16. El anfitrión puede cambiarlo.
+- El grupo ve la palabra y su categoría. Los impostores solo ven la categoría, y no saben quiénes son los otros impostores.
+- Por turnos, cada uno dice una palabra relacionada y pasa el turno. Después se vota.
+- El más votado queda fuera. Si hay empate, no sale nadie y se juega otra ronda.
+- El último impostor pillado puede ganar si adivina la palabra en voz alta. Alguien del grupo marca si ha acertado.
+- Los impostores ganan si quedan tantos como los demás.
+- Puntos: 1 para cada jugador del grupo si gana, 2 para cada impostor si ganan ellos.
+
+## Código
+
+- `src/words.js`: las palabras, por categorías. Añade las vuestras aquí.
+- `src/game.js`: las reglas y lo que puede ver cada jugador.
+- `src/server.js`: HTTP y salas.
+- `public/`: la web, sin compilación.
+
+`npm test` ejecuta las pruebas.
+
+Incluye [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT) y las tipografías Alegreya y Alegreya Sans (SIL OFL 1.1).

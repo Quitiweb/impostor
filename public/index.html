@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>El Impostor</title>
+  <meta name="description" content="Todos saben la palabra menos uno. Entra, ponte nombre y a disimular.">
+  <meta name="theme-color" content="#17379a">
+  <meta property="og:title" content="¿Quién es el impostor?">
+  <meta property="og:description" content="Entra en la sala, ponte nombre y avatar, y a disimular.">
+  <meta property="og:image" content="__ORIGIN__/icon.png">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon.png">
+  <link rel="manifest" href="/app.webmanifest">
+  <link rel="preload" href="/fonts/alegreya-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header id="top"></header>
+  <main>
+    <section id="head"></section>
+    <!-- La tarjeta secreta no se vuelve a pintar entera, para no perder la pulsación del dedo -->
+    <button id="card" type="button" hidden aria-label="Mantén pulsado para ver tu palabra">
+      <span class="flip">
+        <span class="back"><span class="back-label">Mantén pulsado<br>para mirar</span></span>
+        <span class="front"></span>
+      </span>
+    </button>
+    <section id="body"></section>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript>Este juego necesita JavaScript.</noscript>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

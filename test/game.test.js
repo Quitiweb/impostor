@@ -1,0 +1,142 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Room, impostorsFor, maxImpostors } from '../src/game.js';
+
+function setup(n, settings = {}) {
+  const room = new Room('TEST');
+  const ps = Array.from({ length: n }, (_, i) => room.join(`J${i}`, [0, 0, 0, 0]));
+  Object.assign(room.settings, settings);
+  room.act(ps[0], { type: 'start' });
+  const people = [...room.game.people.values()];
+  const find = (id) => ps.find((p) => p.id === id);
+  return {
+    room, ps, host: ps[0],
+    imps: people.filter((p) => p.impostor).map((p) => find(p.id)),
+    civs: people.filter((p) => !p.impostor).map((p) => find(p.id)),
+    ready() { ps.forEach((p) => room.act(p, { type: 'ready' })); },
+    talk() {
+      while (room.phase === 'turns') {
+        const { id } = room.game.queue[room.game.pos];
+        room.act(find(id), { type: 'pass', target: id, pos: room.game.pos });
+      }
+    },
+    vote(target, other) {
+      for (const p of room.alive()) room.act(find(p.id), { type: 'vote', target: p.id === target.id ? other.id : target.id });
+    },
+  };
+}
+
+test('número de impostores según jugadores', () => {
+  assert.deepEqual([3, 6, 7, 10, 11, 15, 16, 20].map(impostorsFor), [1, 1, 2, 2, 3, 3, 4, 4]);
+  for (let n = 3; n <= 20; n++) assert.ok(impostorsFor(n) <= maxImpostors(n));
+});
+
+test('la palabra no llega nunca al impostor ni a quien mira', () => {
+  for (const hint of [true, false]) {
+    const s = setup(7, { hint });
+    const late = s.room.join('Tarde', []);
+    const check = () => {
+      for (const p of [...s.imps, late]) {
+        const json = JSON.stringify(s.room.view(p.id));
+        assert.ok(!json.includes(s.room.game.word), `se filtra en ${s.room.phase}`);
+        if (!hint) assert.ok(!json.includes(s.room.game.category));
+      }
+      for (const p of [...s.civs, late]) for (const q of s.room.view(p.id).game.people) assert.ok(!('impostor' in q));
+      assert.equal(s.room.view(s.civs[0].id).game.card.word, s.room.game.word);
+      assert.equal(s.room.view(late.id).game.card, null);
+    };
+    check(); s.ready(); check(); s.talk(); check();
+    s.vote(s.imps[0], s.civs[0]); check();
+    s.room.act(s.host, { type: 'next' }); check(); s.talk();
+    s.vote(s.imps[1], s.civs[0]); s.room.act(s.host, { type: 'next' });
+    assert.equal(s.room.phase, 'guess'); check();
+    s.room.act(s.civs[0], { type: 'judge', correct: false });
+    assert.equal(s.room.view(late.id).game.word, s.room.game.word);
+    assert.equal(s.room.players.get(s.civs[0].id).score, 1);
+  }
+});
+
+test('el impostor pillado gana si acierta la palabra', () => {
+  const s = setup(4);
+  s.ready(); s.talk(); s.vote(s.imps[0], s.civs[0]);
+  s.room.act(s.host, { type: 'next' });
+  assert.throws(() => s.room.act(s.imps[0], { type: 'judge', correct: true }));
+  s.room.act(s.civs[1], { type: 'judge', correct: true });
+  assert.deepEqual(s.room.game.result, { winner: 'impostors', guessed: true });
+  assert.equal(s.room.players.get(s.imps[0].id).score, 2);
+});
+
+test('gana el impostor cuando quedan dos', () => {
+  const s = setup(3);
+  s.ready(); s.talk(); s.vote(s.civs[0], s.civs[1]);
+  assert.equal(s.room.game.verdict.impostor, false);
+  s.room.act(s.host, { type: 'next' });
+  assert.equal(s.room.game.result.winner, 'impostors');
+});
+
+test('con empate no sale nadie y empieza otra persona', () => {
+  const s = setup(4);
+  s.ready();
+  const first = s.room.game.queue[0].id;
+  s.talk();
+  s.ps.forEach((p, i) => s.room.act(p, { type: 'vote', target: s.ps[(i + 1) % 4].id }));
+  assert.equal(s.room.game.verdict.out, null);
+  s.room.act(s.host, { type: 'next' });
+  assert.equal(s.room.phase, 'turns');
+  assert.notEqual(s.room.game.queue[0].id, first);
+});
+
+test('varios turnos antes de votar y sin saltos por doble toque', () => {
+  const s = setup(4, { laps: 2 });
+  s.ready();
+  assert.equal(s.room.game.queue.length, 8);
+  const { id } = s.room.game.queue[0];
+  s.room.act(s.host, { type: 'pass', target: id, pos: 0 });
+  assert.throws(() => s.room.act(s.host, { type: 'pass', target: id, pos: 0 }));
+  assert.equal(s.room.game.pos, 1);
+});
+
+test('si alguien se va, la partida sigue o termina', () => {
+  for (const phase of ['reveal', 'turns', 'vote', 'verdict', 'guess']) {
+    for (const who of ['imp', 'civ', 'current']) {
+      const s = setup(5);
+      if (phase !== 'reveal') s.ready();
+      if (['vote', 'verdict', 'guess'].includes(phase)) s.talk();
+      if (['verdict', 'guess'].includes(phase)) s.vote(s.imps[0], s.civs[0]);
+      if (phase === 'guess') s.room.act(s.host, { type: 'next' });
+      const id = who === 'imp' ? s.imps[0].id : who === 'civ' ? s.civs[0].id : s.room.game.queue[s.room.game.pos]?.id ?? s.civs[1].id;
+      const left = s.ps.find((p) => p.id === id);
+      s.room.act(left, { type: 'leave' });
+      for (const p of s.room.players.keys()) s.room.view(p);
+      if (id === s.imps[0].id) {
+        if (s.room.phase === 'verdict') s.room.act(s.room.players.get(s.room.hostId), { type: 'next' });
+        assert.equal(s.room.game.result?.winner, 'group', `${phase}/${who}`);
+      } else assert.ok(s.room.phase !== 'end');
+    }
+  }
+});
+
+test('solo el anfitrión manda, y recupera el mando al volver', () => {
+  const s = setup(3);
+  assert.throws(() => s.room.act(s.ps[1], { type: 'begin' }), /anfitrión/);
+  s.room.setConnected(s.host.id, false);
+  s.room.replaceHost();
+  assert.equal(s.room.hostId, s.ps[1].id);
+  s.room.setConnected(s.host.id, true);
+  assert.equal(s.room.hostId, s.host.id);
+});
+
+test('nombres: ni vacíos, ni repetidos, ni larguísimos', () => {
+  const room = new Room('X');
+  room.join(' Ana ', null);
+  assert.throws(() => room.join('ana', []), /Ya hay/);
+  assert.throws(() => room.join('  ', []));
+  assert.throws(() => room.join('x'.repeat(15), []));
+});
+
+test('no se repiten palabras hasta gastarlas', () => {
+  const s = setup(3, { words: 'andaluz' });
+  const seen = new Set([s.room.game.word]);
+  for (let i = 0; i < 100; i++) { s.room.phase = 'end'; s.room.act(s.host, { type: 'start' }); seen.add(s.room.game.word); }
+  assert.equal(seen.size, 101);
+});

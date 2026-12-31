@@ -1,0 +1,205 @@
+// Servidor HTTP sin dependencias. Las salas viven en memoria.
+// Los móviles se enteran de los cambios con "long polling": funciona en cualquier wifi, proxy o túnel.
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { networkInterfaces } from 'node:os';
+import { randomInt } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { Room, GameError } from './game.js';
+
+const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_ROOMS = 500;
+const POLL_MS = 20_000;
+const AWAY_MS = 8_000; // sin noticias de un móvil: aparece como desconectado
+const HOST_AWAY_MS = 40_000; // y si es el anfitrión, el mando pasa a otro
+const ROOM_TTL_MS = 6 * 3600_000;
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',
+};
+
+function lanAddress() {
+  const all = Object.values(networkInterfaces()).flat().filter((i) => i.family === 'IPv4' && !i.internal);
+  return (all.find((i) => i.address.startsWith('192.168.')) ?? all[0])?.address ?? null;
+}
+
+export function createServer() {
+  const rooms = new Map(); // code -> { room, waiters: Set, seen: Map(id -> {timer, open}), used }
+
+  function newRoom() {
+    if (rooms.size >= MAX_ROOMS) throw new GameError('Hay demasiadas salas abiertas, prueba en un rato', 503);
+    let code;
+    do code = Array.from({ length: 6 }, () => LETTERS[randomInt(LETTERS.length)]).join(''); while (rooms.has(code));
+    const entry = { room: new Room(code), waiters: new Set(), seen: new Map(), used: Date.now() };
+    rooms.set(code, entry);
+    return entry;
+  }
+
+  function notify(entry) {
+    for (const waiter of [...entry.waiters]) if (waiter.since !== entry.room.version) waiter.reply();
+  }
+
+  function markSeen(entry, id, delta) {
+    const s = entry.seen.get(id) ?? { open: 0, timers: [] };
+    entry.seen.set(id, s);
+    s.open += delta;
+    s.timers.forEach(clearTimeout);
+    s.timers = [];
+    if (s.open > 0) { entry.room.setConnected(id, true); return; }
+    s.timers = [
+      setTimeout(() => { entry.room.setConnected(id, false); notify(entry); }, AWAY_MS),
+      setTimeout(() => { if (entry.room.hostId === id) { entry.room.replaceHost(); notify(entry); } }, HOST_AWAY_MS),
+    ];
+    s.timers.forEach((t) => t.unref());
+  }
+
+  const sweep = setInterval(() => {
+    for (const [code, entry] of rooms) if (Date.now() - entry.used > ROOM_TTL_MS) rooms.delete(code);
+  }, 600_000);
+  sweep.unref();
+
+  function json(res, status, body) {
+    if (res.writableEnded || res.destroyed) return;
+    res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+    res.end(JSON.stringify(body));
+  }
+
+  async function readBody(req) {
+    let size = 0;
+    const chunks = [];
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > 4096) throw new GameError('Demasiados datos', 413);
+      chunks.push(chunk);
+    }
+    try {
+      const body = JSON.parse(Buffer.concat(chunks).toString() || '{}');
+      if (body && typeof body === 'object') return body;
+    } catch { /* se responde abajo */ }
+    throw new GameError('Datos no válidos');
+  }
+
+  async function api(req, res, url) {
+    const [, , resource, code, verb] = url.pathname.split('/');
+    if (resource === 'info' && req.method === 'GET') {
+      const lan = lanAddress();
+      const publicUrl = process.env.PUBLIC_URL?.replace(/\/+$/, '') || null;
+      return json(res, 200, { publicUrl, lanUrl: lan && `http://${lan}:${req.socket.localPort}` });
+    }
+    if (resource !== 'rooms') throw new GameError('No existe', 404);
+
+    if (!code && req.method === 'POST') {
+      const body = await readBody(req);
+      const entry = newRoom();
+      try {
+        const p = entry.room.join(body.name, body.avatar);
+        markSeen(entry, p.id, 0);
+        return json(res, 201, { code: entry.room.code, token: p.token });
+      } catch (err) { rooms.delete(entry.room.code); throw err; }
+    }
+
+    const entry = rooms.get(String(code).toUpperCase());
+    if (!entry) throw new GameError('Esta sala ya no existe', 404);
+    entry.used = Date.now();
+    const { room } = entry;
+
+    if (verb === 'join' && req.method === 'POST') {
+      const body = await readBody(req);
+      const p = room.join(body.name, body.avatar);
+      markSeen(entry, p.id, 0);
+      notify(entry);
+      return json(res, 201, { code: room.code, token: p.token });
+    }
+
+    const player = room.byToken(req.headers['x-token']);
+    if (!player) throw new GameError('No estás en esta sala', 401);
+
+    if (verb === 'state' && req.method === 'GET') {
+      markSeen(entry, player.id, 1);
+      notify(entry);
+      const waiter = { since: Number(url.searchParams.get('v')) || 0 };
+      let open = true;
+      const close = () => {
+        if (!open) return;
+        open = false;
+        clearTimeout(waiter.timer);
+        entry.waiters.delete(waiter);
+        if (room.players.has(player.id)) markSeen(entry, player.id, -1);
+      };
+      waiter.reply = () => {
+        close();
+        if (room.players.has(player.id)) json(res, 200, room.view(player.id));
+        else json(res, 401, { error: 'Ya no estás en esta sala' });
+      };
+      res.on('close', close);
+      if (waiter.since !== room.version) return waiter.reply();
+      waiter.timer = setTimeout(waiter.reply, POLL_MS);
+      entry.waiters.add(waiter);
+      return;
+    }
+
+    if (verb === 'action' && req.method === 'POST') {
+      const body = await readBody(req);
+      if (!room.players.has(player.id)) throw new GameError('No estás en esta sala', 401);
+      room.act(player, body);
+      if (!room.players.size) rooms.delete(room.code);
+      notify(entry);
+      return json(res, 200, room.players.has(player.id) ? room.view(player.id) : { left: true });
+    }
+    throw new GameError('No existe', 404);
+  }
+
+  async function files(req, res, url) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') throw new GameError('No permitido', 405);
+    let name;
+    try { name = decodeURIComponent(url.pathname); } catch { throw new GameError('No existe', 404); }
+    const page = name === '/' || /^\/sala\/\w+\/?$/.test(name);
+    const file = path.join(PUBLIC, page ? 'index.html' : name);
+    if (!file.startsWith(PUBLIC) || !TYPES[path.extname(file)]) throw new GameError('No existe', 404);
+    let data;
+    try { data = await readFile(file); } catch { throw new GameError('No existe', 404); }
+    if (page) {
+      // La vista previa de WhatsApp necesita la dirección completa de la imagen.
+      const host = /^[\w.:[\]-]+$/.test(req.headers.host ?? '') ? req.headers.host : 'localhost';
+      const proto = req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+      const origin = process.env.PUBLIC_URL?.replace(/\/+$/, '') || `${proto}://${host}`;
+      data = data.toString().replaceAll('__ORIGIN__', origin);
+    }
+    res.writeHead(200, {
+      'content-type': TYPES[path.extname(file)],
+      'cache-control': name.startsWith('/fonts/') ? 'public, max-age=31536000' : 'no-cache',
+      'x-content-type-options': 'nosniff',
+      'referrer-policy': 'no-referrer',
+    });
+    res.end(req.method === 'HEAD' ? undefined : data);
+  }
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url, 'http://x');
+      await (url.pathname.startsWith('/api/') ? api : files)(req, res, url);
+    } catch (err) {
+      if (!(err instanceof GameError)) console.error(err);
+      const known = err instanceof GameError;
+      json(res, known ? err.status : 500, { error: known ? err.message : 'Algo ha fallado en el servidor' });
+    }
+  });
+  server.on('close', () => clearInterval(sweep));
+  return server;
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const port = Number(process.env.PORT) || 3000;
+  createServer().listen(port, () => {
+    const lan = lanAddress();
+    console.log('\n  El Impostor está en marcha\n');
+    console.log(`  En este ordenador:        http://localhost:${port}`);
+    if (lan) console.log(`  En los móviles (wifi):    http://${lan}:${port}`);
+    if (process.env.PUBLIC_URL) console.log(`  Dirección pública:        ${process.env.PUBLIC_URL}`);
+    console.log('\n  Para pararlo: Ctrl + C\n');
+  });
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(0));
+}
