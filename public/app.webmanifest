@@ -1,3 +1,3 @@
 { "name": "El Impostor", "short_name": "Impostor", "lang": "es", "start_url": "/", "display": "standalone",
-  "background_color": "#17379a", "theme_color": "#17379a",
+  "background_color": "#0a0d1a", "theme_color": "#0a0d1a",
   "icons": [{ "src": "/icon.png", "sizes": "512x512", "type": "image/png" }] }

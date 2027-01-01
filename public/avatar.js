@@ -22,19 +22,19 @@ const MOUTHS = [
 const EXTRAS = [
   '',
   // sombrero cordobés
-  `<path d="M12 32h76" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M32 30V11h36v19z" fill="${INK}"/><path d="M32 25h36" stroke="#e4572e" stroke-width="5"/>`,
+  `<path d="M12 32h76" stroke="#dfe5f7" stroke-width="7" stroke-linecap="round"/><path d="M32 30V11h36v19z" fill="#dfe5f7"/><path d="M32 25h36" stroke="#e4572e" stroke-width="5"/>`,
   // flor
   `<g transform="translate(73 25)"><g fill="#d92f4b"><circle cx="0" cy="-8" r="8"/><circle cx="8" cy="-1" r="8"/><circle cx="5" cy="8" r="8"/><circle cx="-5" cy="8" r="8"/><circle cx="-8" cy="-1" r="8"/></g><circle r="5" fill="#ffe08a"/></g>`,
   // peineta
-  `<path d="M29 26C24 4 40 1 50 1s26 3 21 25q-21-9-42 0z" fill="#8a4b20"/><g fill="#f7e3c0"><circle cx="38" cy="13" r="3"/><circle cx="50" cy="10" r="3"/><circle cx="62" cy="13" r="3"/></g>`,
+  `<path d="M29 26C24 4 40 1 50 1s26 3 21 25q-21-9-42 0z" fill="#b8682e"/><g fill="#f7e3c0"><circle cx="38" cy="13" r="3"/><circle cx="50" cy="10" r="3"/><circle cx="62" cy="13" r="3"/></g>`,
   // gafas de sol
   `<path d="M22 44h56" stroke="${INK}" stroke-width="4"/><path d="M25 44h22v7a11 9 0 0 1-22 0zM53 44h22v7a11 9 0 0 1-22 0z" fill="${INK}"/><path d="M30 48l5 6M58 48l5 6" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`,
   // auriculares
-  `<path d="M14 54C12 6 88 6 86 54" fill="none" stroke="${INK}" stroke-width="6"/><rect x="7" y="46" width="14" height="24" rx="6" fill="#e4572e"/><rect x="79" y="46" width="14" height="24" rx="6" fill="#e4572e"/>`,
+  `<path d="M14 54C12 6 88 6 86 54" fill="none" stroke="#c3cdee" stroke-width="6"/><rect x="7" y="46" width="14" height="24" rx="6" fill="#e4572e"/><rect x="79" y="46" width="14" height="24" rx="6" fill="#e4572e"/>`,
   // corona
   `<path d="M28 27L25 5l13 10L50 2l12 13L75 5l-3 22q-22-6-44 0z" fill="#ffd23f" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`,
   // gorra
-  `<path d="M22 34C22 10 72 6 77 32z" fill="#17379a"/><path d="M50 33h42q2 7-8 7-20 0-34-7z" fill="#0e2468"/>`,
+  `<path d="M22 34C22 10 72 6 77 32z" fill="#4a6cf0"/><path d="M50 33h42q2 7-8 7-20 0-34-7z" fill="#3049b8"/>`,
 ];
 
 export const PARTS = [

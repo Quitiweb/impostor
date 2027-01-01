@@ -176,7 +176,7 @@ function lobbyScreen() {
       <ul class="people">${list}</ul>
       ${isHost() ? `<div class="settings">
           <h2>Impostores</h2>${choice('impostors', counts)}
-          <h2>Palabras</h2>${choice('words', [['mix', 'Más andaluzas'], ['andaluz', 'Solo andaluzas'], ['general', 'De todo']])}
+          <h2>Palabras</h2>${choice('words', [['mix', 'Mezcla'], ['andaluz', 'Andaluzas'], ['general', 'De todas partes']])}
           <h2>Turnos antes de votar</h2>${choice('laps', [[1, '1'], [2, '2'], [3, '3']])}
           <h2>El impostor ve la categoría</h2>${choice('hint', [[true, 'Sí'], [false, 'No']])}
           <h2>Votación</h2>${choice('openVotes', [[false, 'A ciegas'], [true, 'Se ve quién vota']])}

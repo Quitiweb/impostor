@@ -1,73 +1,70 @@
-// Palabras del juego. La clave es la categoría: es lo único que ve el impostor.
-// Para añadir palabras, basta con escribirlas en la lista que toque.
+// Palabras del juego, en tono de humor y aptas para toda la familia.
+// La clave es la categoría: es lo único que ve el impostor.
+// Para añadir palabras, basta con escribirlas en la lista que toque (sin repetir y de 26 letras como mucho).
 
 export const ANDALUZAS = {
-  'Comida andaluza': [
-    'Salmorejo', 'Gazpacho', 'Pescaíto frito', 'Espeto de sardinas', 'Flamenquín', 'Rabo de toro',
-    'Ajoblanco', 'Porra antequerana', 'Tortillita de camarones', 'Boquerones en vinagre', 'Mollete',
-    'Pringá', 'Jamón de Jabugo', 'Papas aliñás', 'Migas', 'Picos', 'Berenjenas con miel',
-    'Caracoles', 'Aceitunas', 'Serranito', 'Puchero', 'Aceite de oliva', 'Huevos a la flamenca',
+  'Dicho en andaluz': [
+    'Malaje', 'Saborío', 'Jartible', 'Pechá', 'Bulla', 'Chominá', 'Empanao', 'Aliquindoi', 'Cuajao', 'Esmayao',
+    'Espelucao', 'Enmallao', 'Churretoso', 'Follonero', 'Cansino', 'Majarón', 'Bocachancla', 'Pamplina', 'Canijo',
+    'Fatiga', 'Bajío', 'Regomello', 'Achuchón', 'Quillo', 'Pisha', 'Cachondeo', 'Ojú', 'Guasa', 'Arrejuntarse',
+    'Una mijilla', 'Mi arma', 'Chapú',
   ],
-  'Dulces de aquí': [
-    'Pestiños', 'Torrijas', 'Tejeringos', 'Mantecado', 'Polvorón', 'Piononos', 'Pastel cordobés',
-    'Roscos de vino', 'Tocino de cielo', 'Alfajor', 'Torta de aceite', 'Borrachuelos', 'Gachas',
+  'Comer en Andalucía': [
+    'Pringá', 'Flamenquín', 'Serranito', 'Borrachuelo', 'Tejeringo', 'Pestiño', 'Mollete', 'Cañaílla', 'Caracoles',
+    'Papas aliñás', 'Regañá', 'Salmorejo', 'Gazpachuelo', 'Pescaíto frito', 'Bienmesabe', 'Pionono', 'Ajoblanco',
+    'Tocino de cielo', 'La tapa gratis', 'Puchero de la abuela',
   ],
-  'Habla andaluza': [
-    'Bulla', 'Malaje', 'Pisha', 'Quillo', 'Mi arma', 'Fatiga', 'Bajío', 'Chominá', 'Empanao',
-    'Arrejuntarse', 'Jartible', 'Saborío', 'Guasa', 'Achuchón', 'Pechá', 'Merdellón',
-    'Una mijilla', 'Aliquindoi', 'Tener arte', 'Chapú', 'Regomello',
-  ],
-  'Fiestas y tradiciones': [
-    'Feria de Abril', 'Semana Santa', 'Costalero', 'Nazareno', 'Traje de flamenca', 'Romería del Rocío',
-    'Carnaval de Cádiz', 'Chirigota', 'Farolillo', 'Caseta de feria', 'Cruz de mayo', 'Patios de Córdoba',
-    'Verdiales', 'Rebujito', 'Saeta', 'Peineta', 'Mantilla', 'Vendimia', 'Zambomba', 'Noche de San Juan',
-    'Sombrero cordobés', 'Coche de caballos',
-  ],
-  'Sitios de Andalucía': [
-    'La Alhambra', 'La Giralda', 'La Mezquita', 'Sierra Nevada', 'Doñana', 'La Caleta', 'Triana',
-    'Puente de Ronda', 'Caminito del Rey', 'Montilla', 'Pedregalejo', 'Playa de Bolonia', 'Torre del Oro',
-    'Cabo de Gata', 'Medina Azahara', 'Plaza de España', 'Calle Larios', 'El Albaicín', 'Guadalquivir',
-    'Cuevas de Nerja', 'El Torcal', 'Isla Mágica', 'Peñón de Gibraltar',
-  ],
-  'Flamenco': [
-    'Guitarra', 'Castañuelas', 'Cajón', 'Bulerías', 'Sevillanas', 'Zapateado', 'Tablao', 'Palmas',
-    'Abanico', 'Mantón de Manila', 'Quejío', 'Duende', 'Bata de cola', 'Lunares',
+  'De feria y de fiesta': [
+    'Chirigota', 'Rebujito', 'Coches de choque', 'Tómbola', 'Perrito piloto', 'La bruja del tren', 'Charanga',
+    'Palmas a destiempo', 'Traje de flamenca', 'Peineta torcida', 'Castañuelas', 'Gigantes y cabezudos',
+    'Sombrero cordobés', 'Tacones en la mano', 'Churros a las seis', 'Tuno', 'Zambomba',
+    'Farolillo', 'Algodón de azúcar', 'Bailar sevillanas de oído',
   ],
   'Cosas de pueblo': [
-    'Botijo', 'Silla al fresco', 'Persiana', 'Brasero', 'Mesa camilla', 'Siesta', 'Cortijo', 'Olivo',
-    'Azulejo', 'Cal', 'Patio', 'Geranio', 'Mecedora', 'Alpargatas', 'La panadería', 'Burro', 'Chiringuito',
-    'Levante', 'Plaza del pueblo', 'Bodega', 'Jazmín', 'Azahar', 'Chicharra', 'Bata de guatiné', 'Bar de la esquina',
+    'Silla al fresco', 'Bata de guatiné', 'Botijo', 'Vecina cotilla', 'Matamoscas', 'Mesa camilla', 'Brasero',
+    'Burro', 'El tapicero con megáfono', 'El melonero', 'Gallo a las cinco', 'Chancla voladora', 'Siesta con pijama',
+    'Cortina de canutillos', 'Transistor de pilas', 'Partida de dominó', 'Banco de los jubilados', 'Chicharra',
+    'Mecedora', '¿Tú de quién eres?', 'Gritar por el patio', 'Abanico',
+  ],
+  'Verano en la playa': [
+    'Dominguero', 'Sombrilla voladora', 'Nevera azul', 'Tortilla con arena', 'Chiringuito', 'Levante',
+    'Rojo como una gamba', 'Sandía enterrada', 'Flotador de flamenco', 'Barca de pedales', 'Coger sitio a las ocho',
+    'Medusa', 'Cubo y pala', 'Espeto', 'Digestión de dos horas', 'Bañador heredado',
   ],
 };
 
 export const GENERALES = {
-  'Animales': [
-    'Pingüino', 'Jirafa', 'Pulpo', 'Murciélago', 'Canguro', 'Conejo', 'Camaleón', 'Delfín', 'Erizo',
-    'Flamenco', 'Tortuga', 'Medusa', 'Lince', 'Búho', 'Hormiga',
+  'Palabras que suenan a risa': [
+    'Mequetrefe', 'Cachivache', 'Zarrapastroso', 'Turulato', 'Tiquismiquis', 'Cascarrabias', 'Patidifuso', 'Papanatas',
+    'Zascandil', 'Mamarracho', 'Cantamañanas', 'Correveidile', 'Abracadabra', 'Pelagatos', 'Rimbombante', 'Merluzo',
+    'Chachachá', 'Ñoño', 'Pachucho', 'Cuchufleta', 'Pintamonas', 'Carcamal', 'Marimandona', 'Chiripa', 'Bochinche',
+    'Carantoña', 'Batiburrillo', 'Sopapo',
   ],
-  'Comida': [
-    'Pizza', 'Sandía', 'Croqueta', 'Tortilla de patatas', 'Helado', 'Palomitas', 'Paella', 'Hamburguesa',
-    'Chocolate', 'Queso', 'Espaguetis', 'Plátano', 'Lentejas', 'Tostada',
+  'Personajes de chiste': [
+    'Cuñado', 'Suegra', 'Superhéroe jubilado', 'Vampiro vegetariano', 'Pirata mareado', 'Mimo', 'Mago malo',
+    'Fantasma miedoso', 'Zombi con sueño', 'Momia', 'Vikingo', 'Portero de discoteca', 'Cantante de ducha', 'Ninja con tos',
+    'Astronauta perdido', 'Profesor de zumba', 'Árbitro sin gafas', 'Payaso', 'Espía despistado', 'Robot bailarín',
   ],
-  'Cosas de casa': [
-    'Nevera', 'Paraguas', 'Tijeras', 'Almohada', 'Espejo', 'Aspiradora', 'Mando de la tele', 'Escalera',
-    'Cepillo de dientes', 'Lavadora', 'Sofá', 'Fregona', 'Llaves', 'Reloj',
+  'Animales con gracia': [
+    'Ornitorrinco', 'Avestruz', 'Cacatúa', 'Ñu', 'Perezoso', 'Pavo', 'Suricato', 'Gallina', 'Chihuahua', 'Mapache',
+    'Ganso', 'Pez globo', 'Lémur', 'Loro', 'Cabra', 'Hámster', 'Oso hormiguero', 'Llama', 'Percebe', 'Armadillo', 'Besugo',
   ],
-  'Oficios': [
-    'Bombero', 'Astronauta', 'Peluquero', 'Payaso', 'Dentista', 'Detective', 'Cocinero', 'Piloto',
-    'Pintor', 'Profesor', 'Fontanero', 'Mago', 'Veterinario', 'Cartero',
+  'Comida graciosa': [
+    'Croqueta', 'Albóndiga', 'Chistorra', 'Morcilla', 'Butifarra', 'Gominola', 'Pepinillo', 'Garbanzo', 'Tortilla quemada',
+    'Ensaladilla', 'Salchichón', 'Natillas', 'Coliflor', 'Sopa de letras', 'Gelatina', 'Polvorón', 'Pizza con piña',
+    'Chicle en el pelo', 'Huevo frito', 'Espagueti',
   ],
-  'Lugares': [
-    'Playa', 'Biblioteca', 'Aeropuerto', 'Cine', 'Hospital', 'Parque acuático', 'Castillo', 'Supermercado',
-    'Zoo', 'Gasolinera', 'Colegio', 'Museo', 'Volcán', 'Desierto',
+  'Tierra, trágame': [
+    'Pisar una pieza de Lego', 'Gafas en la cabeza', 'Saludar a quien no es', 'Foto del DNI', 'Karaoke',
+    'Ataque de risa', 'Hipo', 'Ronquido', 'Cosquillas', 'Resbalón', 'Bailar la conga', 'Audio de cinco minutos',
+    'El grupo de la familia', 'Cremallera bajada', 'Pelos de recién levantado', 'Empujar donde pone tirar',
+    'Aplaudir en el avión', 'Cantar sin saber la letra', 'Llamar mamá a la profe', 'Espinaca en los dientes',
   ],
-  'Deportes y juegos': [
-    'Fútbol', 'Ajedrez', 'Parchís', 'Natación', 'Escondite', 'Baloncesto', 'Bolos', 'Karate',
-    'Videojuego', 'Patinete', 'Ciclismo', 'Dominó', 'Comba', 'Globo',
-  ],
-  'Navidad': [
-    'Reyes Magos', 'Uvas de la suerte', 'Belén', 'Villancico', 'Turrón', 'Árbol de Navidad', 'Roscón',
-    'Cabalgata', 'Lotería', 'Zapatos', 'Camello', 'Carbón', 'Muñeco de nieve', 'Cotillón',
+  'Cosas ridículas': [
+    'Peluquín', 'Bigote postizo', 'Riñonera', 'Chándal de táctel', 'Nariz de payaso', 'Calzoncillos largos',
+    'Pijama de franela', 'Matasuegras', 'Gorro de ducha', 'Faja', 'Dentadura postiza', 'Pantuflas', 'Rulos',
+    'Palo de selfi', 'Bocina', 'Disfraz de plátano', 'Sandalias con calcetines', 'Pajarita', 'Tirantes',
+    'Bolso de la abuela', 'Calcetín desparejado', 'Patito de goma', 'Gallina de goma',
   ],
 };
 
@@ -78,10 +75,10 @@ const LISTS = { andaluz: flatten(ANDALUZAS), general: flatten(GENERALES) };
 
 /**
  * Elige una palabra que no haya salido en la sala.
- * mode: 'mix' (3 de cada 4 andaluzas), 'andaluz' o 'general'.
+ * mode: 'mix' (mitad y mitad), 'andaluz' o 'general'.
  */
 export function pickWord(mode, used, rand) {
-  const key = mode === 'mix' ? (rand(4) < 3 ? 'andaluz' : 'general') : mode;
+  const key = mode === 'mix' ? (rand(2) ? 'andaluz' : 'general') : mode;
   const list = LISTS[key];
   let free = list.filter((w) => !used.has(w.word));
   if (!free.length) {
