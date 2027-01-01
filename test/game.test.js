@@ -140,3 +140,21 @@ test('no se repiten palabras hasta gastarlas', () => {
   for (let i = 0; i < 100; i++) { s.room.phase = 'end'; s.room.act(s.host, { type: 'start' }); seen.add(s.room.game.word); }
   assert.equal(seen.size, 101);
 });
+
+test('votación a ciegas por defecto: no se envía quién vota a quién', () => {
+  for (const openVotes of [undefined, true]) {
+    const s = setup(5, openVotes ? { openVotes } : {});
+    s.ready(); s.talk();
+    s.room.act(s.civs[0], { type: 'vote', target: s.imps[0].id });
+    assert.equal(s.room.view(s.civs[1].id).game.myVote, null);
+    s.vote(s.imps[0], s.civs[0]);
+    const check = () => s.ps.forEach((p) => {
+      const { verdict } = s.room.view(p.id).game;
+      assert.equal(verdict.tally[s.imps[0].id], 4);
+      assert.equal('votes' in verdict, Boolean(openVotes));
+    });
+    check();
+    s.room.act(s.host, { type: 'next' });
+    assert.equal(s.room.phase, 'guess'); check();
+  }
+});

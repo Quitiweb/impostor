@@ -47,7 +47,7 @@ export class Room {
     this.players = new Map(); // id -> jugador, en orden de llegada
     this.creatorId = null;
     this.hostId = null;
-    this.settings = { impostors: 0, laps: 1, hint: true, words: 'mix' }; // impostors 0 = automático
+    this.settings = { impostors: 0, laps: 1, hint: true, words: 'mix', openVotes: false }; // impostors 0 = automático
     this.used = new Set();
     this.game = null;
   }
@@ -142,6 +142,7 @@ export class Room {
     const { word, category } = pickWord(this.settings.words, this.used, rand);
     this.game = {
       word, category, count, hint: this.settings.hint, laps: this.settings.laps,
+      openVotes: this.settings.openVotes,
       people: new Map(players.map((p) => [p.id, {
         id: p.id, name: p.name, avatar: p.avatar, impostor: impostors.has(p.id),
         alive: true, ready: false, left: false,
@@ -182,7 +183,7 @@ export class Room {
     const leaders = Object.keys(tally).filter((id) => tally[id] === top);
     const out = leaders.length === 1 ? g.people.get(leaders[0]) : null; // el empate no echa a nadie
     if (out) out.alive = false;
-    g.verdict = { out: out?.id ?? null, impostor: out?.impostor ?? false, votes: { ...g.votes } };
+    g.verdict = { out: out?.id ?? null, impostor: out?.impostor ?? false, tally, votes: { ...g.votes } };
     this.phase = 'verdict';
   }
 
@@ -224,6 +225,7 @@ export class Room {
         if ([0, 1, 2, 3, 4].includes(s.impostors)) this.settings.impostors = s.impostors;
         if ([1, 2, 3].includes(s.laps)) this.settings.laps = s.laps;
         if (typeof s.hint === 'boolean') this.settings.hint = s.hint;
+        if (typeof s.openVotes === 'boolean') this.settings.openVotes = s.openVotes;
         if (['mix', 'andaluz', 'general'].includes(s.words)) this.settings.words = s.words;
         break;
       }
@@ -271,6 +273,12 @@ export class Room {
   }
 
   // ---------- lo que ve cada uno ----------
+  /** Con votación a ciegas, al móvil solo llega cuántos votos tiene cada uno, no de quién son. */
+  verdictView() {
+    const { votes, ...verdict } = this.game.verdict;
+    return this.game.openVotes ? { ...verdict, votes } : verdict;
+  }
+
   /** Nunca incluye nada secreto que ese jugador no deba saber, ni mirando la red del navegador. */
   view(playerId) {
     const n = this.players.size;
@@ -287,7 +295,7 @@ export class Room {
     const me = g.people.get(playerId);
     const ended = this.phase === 'end';
     out.game = {
-      count: g.count, round: g.round, laps: g.laps, hint: g.hint,
+      count: g.count, round: g.round, laps: g.laps, hint: g.hint, openVotes: g.openVotes,
       people: [...g.people.values()].map((p) => ({
         id: p.id, name: p.name, avatar: p.avatar, alive: p.alive, left: p.left, ready: p.ready,
         voted: p.id in g.votes, ...(ended && { impostor: p.impostor }),
@@ -297,7 +305,7 @@ export class Room {
         ? g.queue.map((t, i) => ({ ...t, done: i < g.pos })).filter((t) => t.lap === g.queue[g.pos].lap)
         : null,
       myVote: g.votes[playerId] ?? null,
-      verdict: ['verdict', 'guess'].includes(this.phase) ? g.verdict : null,
+      verdict: ['verdict', 'guess'].includes(this.phase) ? this.verdictView() : null,
       result: g.result,
       card: me ? {
         impostor: me.impostor,

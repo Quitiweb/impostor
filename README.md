@@ -37,6 +37,7 @@ Debe haber un solo proceso: las salas viven en memoria y se pierden al reiniciar
 - De 3 a 20 jugadores. Impostores: 1 hasta 6 jugadores, 2 de 7 a 10, 3 de 11 a 15 y 4 desde 16. El anfitrión puede cambiarlo.
 - El grupo ve la palabra y su categoría. Los impostores solo ven la categoría, y no saben quiénes son los otros impostores.
 - Por turnos, cada uno dice una palabra relacionada y pasa el turno. Después se vota.
+- La votación es a ciegas: se ve cuántos votos tiene cada uno, no de quién son. El anfitrión puede hacerla pública.
 - El más votado queda fuera. Si hay empate, no sale nadie y se juega otra ronda.
 - El último impostor pillado puede ganar si adivina la palabra en voz alta. Alguien del grupo marca si ha acertado.
 - Los impostores ganan si quedan tantos como los demás.

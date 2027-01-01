@@ -178,7 +178,8 @@ function lobbyScreen() {
           <h2>Impostores</h2>${choice('impostors', counts)}
           <h2>Palabras</h2>${choice('words', [['mix', 'Más andaluzas'], ['andaluz', 'Solo andaluzas'], ['general', 'De todo']])}
           <h2>Turnos antes de votar</h2>${choice('laps', [[1, '1'], [2, '2'], [3, '3']])}
-          <h2>El impostor ve la categoría</h2>${choice('hint', [[true, 'Sí'], [false, 'No, a ciegas']])}
+          <h2>El impostor ve la categoría</h2>${choice('hint', [[true, 'Sí'], [false, 'No']])}
+          <h2>Votación</h2>${choice('openVotes', [[false, 'A ciegas'], [true, 'Se ve quién vota']])}
         </div>
         <div class="dock">${missing > 0
           ? `<button class="main" disabled>${missing === 1 ? 'Falta 1 jugador' : `Faltan ${missing} jugadores`}</button>`
@@ -234,7 +235,7 @@ function voteScreen() {
   }).join('');
   const change = picked && picked !== myVote;
   return {
-    head: `<h1>¿Quién es el impostor?</h1><p class="lead">Discutidlo y votad cada uno en su móvil. Nadie ve los votos hasta el final.</p>`,
+    head: `<h1>¿Quién es el impostor?</h1><p class="lead">Discutidlo y votad cada uno en su móvil. ${state.game.openVotes ? 'Al final se verá quién ha votado a quién.' : 'El voto es secreto: solo se verá cuántos tiene cada uno.'}</p>`,
     body: `<ul class="people vote">${list}</ul>
       ${canVote ? `<div class="dock">${change ? btn('vote', `Votar a ${esc(player(picked).name)}`)
         : `<button class="main" disabled>${myVote ? `Has votado a ${esc(player(myVote).name)}` : 'Elige a alguien'}</button>`}</div>` : ''}
@@ -243,11 +244,10 @@ function voteScreen() {
   };
 }
 
-function votesList(votes) {
-  const by = {};
-  for (const [from, to] of Object.entries(votes)) (by[to] ??= []).push(player(from));
-  return `<ul class="tally">${Object.entries(by).sort((a, b) => b[1].length - a[1].length).map(([id, from]) =>
-    `<li>${avatarSvg(player(id).avatar)}<div><b>${esc(player(id).name)}: ${plural(from.length, 'voto', 'votos')}</b><span>De ${esc(names(from))}</span></div></li>`).join('')}</ul>`;
+function votesList({ tally, votes }) {
+  const from = (id) => Object.keys(votes).filter((voter) => votes[voter] === id).map(player);
+  return `<ul class="tally">${Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([id, n]) =>
+    `<li>${avatarSvg(player(id).avatar)}<div><b>${esc(player(id).name)}: ${plural(n, 'voto', 'votos')}</b>${votes ? `<span>De ${esc(names(from(id)))}</span>` : ''}</div></li>`).join('')}</ul>`;
 }
 
 function verdictScreen() {
@@ -259,7 +259,7 @@ function verdictScreen() {
     : `<h1>Empate</h1><p class="lead">No sale nadie. Toca otra ronda.</p>`;
   return {
     head,
-    body: `${votesList(verdict.votes)}${isHost() ? `<div class="dock">${btn('next', 'Continuar')}</div>` : waiting(`Esperando a ${hostName()}`)}`,
+    body: `${votesList(verdict)}${isHost() ? `<div class="dock">${btn('next', 'Continuar')}</div>` : waiting(`Esperando a ${hostName()}`)}`,
   };
 }
 
