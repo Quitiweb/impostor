@@ -19,6 +19,10 @@ docker build -t impostor .
 docker run --rm -p 3000:3000 -e PUBLIC_URL=http://$(ipconfig getifaddr en0):3000 impostor
 ```
 
+## Enlaces de invitación en casa
+
+WhatsApp no deja tocar direcciones como `http://192.168.1.20:3000`. Por eso la invitación se manda como `https://impostor.quitiweb.com/#…`, y el `index.html` de la raíz, publicado con GitHub Pages, lleva a la sala en la wifi. El QR apunta directo. Si el juego se abre desde un dominio o un túnel, se usa esa dirección.
+
 ## Jugar desde fuera de casa
 
 Publícalo en cualquier servidor que ejecute Node o Docker, detrás de https, y define `PUBLIC_URL=https://tu-dominio`. Con https, además, la pantalla del móvil no se apaga durante la partida.
@@ -31,6 +35,7 @@ Debe haber un solo proceso: las salas viven en memoria y se pierden al reiniciar
 | --- | --- | --- |
 | `PORT` | Puerto | `3000` |
 | `PUBLIC_URL` | Dirección que llevan los enlaces y el QR | La que se use en el navegador |
+| `LINK_URL` | Web que convierte las invitaciones de casa en enlaces que se pueden tocar. Vacía, se manda la IP | `https://impostor.quitiweb.com` |
 
 ## Reglas
 

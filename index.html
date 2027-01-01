@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- Página para GitHub Pages: convierte un enlace que se puede tocar en WhatsApp
+     (impostor.quitiweb.com/#192-168-1-20-3000-ABC234) en la dirección de la sala en la wifi de casa.
+     El juego no está aquí: lo sirve src/server.js desde la carpeta public. -->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>El Impostor</title>
+  <meta name="theme-color" content="#0a0d1a">
+  <meta property="og:title" content="¿Quién es el impostor?">
+  <meta property="og:description" content="Conéctate a la wifi de casa y toca para entrar en la sala.">
+  <meta property="og:image" content="https://impostor.quitiweb.com/public/icon.png">
+  <link rel="icon" href="public/icon.svg" type="image/svg+xml">
+  <style>
+    @font-face { font-family: Alegreya; font-weight: 900; src: url(public/fonts/alegreya-latin-900-normal.woff2) format('woff2'); }
+    @font-face { font-family: 'Alegreya Sans'; src: url(public/fonts/alegreya-sans-latin-500-normal.woff2) format('woff2'); }
+    :root { color-scheme: dark; }
+    body { margin: 0; min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; box-sizing: border-box;
+      text-align: center; font: 1.25rem/1.4 'Alegreya Sans', system-ui, sans-serif; color: #eaeefc;
+      background: radial-gradient(120% 460px at 50% 0, #1d2a5c, transparent) no-repeat #0a0d1a; }
+    img { width: 120px; border-radius: 24px; }
+    h1 { margin: 0; font: 900 2.6rem/1.05 Alegreya, serif; color: #f2b632; }
+    p { margin: 0; max-width: 22em; }
+    a { padding: 16px 28px; border-radius: 12px; background: #3156d8; color: #fff; font-weight: 800; text-decoration: none; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <img src="public/icon.svg" alt="">
+  <h1>El Impostor</h1>
+  <p id="text">Este enlace no lleva a ninguna sala. Pide al anfitrión que te mande otro.</p>
+  <a id="go" hidden>Entrar en la sala</a>
+  <script>
+    function enter() {
+      var m = /^#(\d{1,3})-(\d{1,3})-(\d{1,3})-(\d{1,3})-(\d{1,5})-([A-Z0-9]{6})$/i.exec(location.hash);
+      if (!m) return;
+      var a = +m[1], b = +m[2];
+      // solo direcciones de una red de casa: así nadie puede usar esta página para llevar a otra web
+      var home = a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+      if (!home || m.slice(1, 5).some(function (n) { return +n > 255; }) || +m[5] > 65535) return;
+      var url = 'http://' + m.slice(1, 5).join('.') + ':' + m[5] + '/sala/' + m[6].toUpperCase();
+      document.getElementById('text').textContent = 'Entrando en la sala. Si no carga, conéctate a la misma wifi que el anfitrión y toca el botón.';
+      var go = document.getElementById('go');
+      go.href = url;
+      go.hidden = false;
+      location.href = url;
+    }
+    addEventListener('hashchange', enter);
+    enter();
+  </script>
+</body>
+</html>

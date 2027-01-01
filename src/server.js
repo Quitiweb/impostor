@@ -10,6 +10,8 @@ import { Room, GameError } from './game.js';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+// Web con el index.html de la raíz (GitHub Pages). Solo se usa para invitar cuando se juega por la wifi.
+const LINK_URL = (process.env.LINK_URL ?? 'https://impostor.quitiweb.com').replace(/\/+$/, '');
 const MAX_ROOMS = 500;
 const POLL_MS = 20_000;
 const AWAY_MS = 8_000; // sin noticias de un móvil: aparece como desconectado
@@ -87,7 +89,7 @@ export function createServer() {
     if (resource === 'info' && req.method === 'GET') {
       const lan = lanAddress();
       const publicUrl = process.env.PUBLIC_URL?.replace(/\/+$/, '') || null;
-      return json(res, 200, { publicUrl, lanUrl: lan && `http://${lan}:${req.socket.localPort}` });
+      return json(res, 200, { publicUrl, linkUrl: LINK_URL || null, lanUrl: lan && `http://${lan}:${req.socket.localPort}` });
     }
     if (resource !== 'rooms') throw new GameError('No existe', 404);
 

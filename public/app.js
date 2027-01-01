@@ -141,6 +141,12 @@ function inviteUrl() {
   const base = origins.publicUrl || (local && origins.lanUrl) || location.origin;
   return `${base}/sala/${code}`;
 }
+/** WhatsApp no deja tocar enlaces con IP: se manda uno con dominio que lleva a la misma sala. */
+function shareUrl() {
+  const url = inviteUrl();
+  const m = url.match(/^http:\/\/((?:10|192\.168|172\.(?:1[6-9]|2\d|3[01]))(?:\.\d+)+)(?::(\d+))?\/sala\/(\w+)$/);
+  return m && origins.linkUrl ? `${origins.linkUrl}/#${m[1].replaceAll('.', '-')}-${m[2] ?? 80}-${m[3]}` : url;
+}
 const qrCache = {};
 function qrSvg(text) {
   if (!qrCache[text]) {
@@ -161,7 +167,7 @@ function lobbyScreen() {
       <small>${p.id === state.host ? 'Anfitrión' : p.connected ? '&nbsp;' : 'Sin conexión'}</small>
       ${isHost() && p.id !== state.you ? btn('kick', '×', 'kick', `data-id="${p.id}" aria-label="Sacar a ${esc(p.name)}"`) : ''}</li>`).join('');
   const url = inviteUrl();
-  const text = encodeURIComponent(`¡Vente a jugar al impostor! ${url}`);
+  const text = encodeURIComponent(`¡Vente a jugar al impostor!\n${shareUrl()}`);
   const counts = [[0, `Auto (${Math.min(auto, max)})`], ...[1, 2, 3, 4].filter((n) => n <= max).map((n) => [n, String(n)])];
   const count = Math.min(settings.impostors || auto, max);
   return {
@@ -349,7 +355,7 @@ function toast(text) {
 }
 
 async function copyLink() {
-  const url = inviteUrl();
+  const url = shareUrl();
   try {
     await navigator.clipboard.writeText(url);
   } catch { // sin https no hay portapapeles moderno
