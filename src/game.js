@@ -81,7 +81,7 @@ export class Room {
     this.players = new Map(); // id -> jugador, en orden de llegada
     this.creatorId = null;
     this.hostId = null;
-    this.settings = { impostors: 0, laps: 1, hint: true, words: 'mix', openVotes: false, maxTies: 3 }; // impostors 0 = automático
+    this.settings = { impostors: 0, laps: 1, hint: true, words: 'mix', openVotes: false, maxTies: 3, kids: false }; // impostors 0 = automático
     this.game = null;
   }
 
@@ -201,7 +201,7 @@ export class Room {
     const count = Math.min(this.settings.impostors || impostorsFor(players.length), maxImpostors(players.length));
     const ids = players.map((p) => p.id);
     const impostors = this.history.drawImpostors(players, count);
-    const { word, category } = pickWord(this.settings.words, this.history.words, rand);
+    const { word, category } = pickWord(this.settings.kids ? 'infantil' : this.settings.words, this.history.words, rand);
     this.game = {
       word, category, count, hint: this.settings.hint, laps: this.settings.laps,
       openVotes: this.settings.openVotes, maxTies: this.settings.maxTies, ties: 0,
@@ -290,6 +290,7 @@ export class Room {
         if ([1, 2, 3].includes(s.laps)) this.settings.laps = s.laps;
         if (typeof s.hint === 'boolean') this.settings.hint = s.hint;
         if ([3, 4, 5].includes(s.maxTies)) this.settings.maxTies = s.maxTies;
+        if (typeof s.kids === 'boolean') this.settings.kids = s.kids;
         if (typeof s.openVotes === 'boolean') this.settings.openVotes = s.openVotes;
         if (['mix', 'andaluz', 'general'].includes(s.words)) this.settings.words = s.words;
         break;

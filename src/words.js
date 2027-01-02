@@ -68,14 +68,59 @@ export const GENERALES = {
   ],
 };
 
+// Modo infantil: palabras que cualquier peque conoce, sin perder la gracia.
+// Ojo con las categorías: los Reyes Magos o el Ratoncito Pérez no son "personajes de cuento".
+export const INFANTILES = {
+  'Animales': [
+    'Pingüino', 'Mono', 'Elefante', 'Jirafa', 'Pulpo', 'Rana', 'Cocodrilo', 'Tortuga', 'Conejo', 'Hámster', 'Vaca',
+    'Cerdito', 'Pato', 'Canguro', 'Tiburón', 'Caracol', 'Loro', 'Erizo', 'Hormiga', 'Koala', 'Dinosaurio',
+  ],
+  'Cosas de comer': [
+    'Pizza', 'Helado', 'Macarrones', 'Plátano', 'Sandía', 'Chuches', 'Palomitas', 'Croqueta', 'Hamburguesa', 'Brócoli',
+    'Piruleta', 'Tarta de cumpleaños', 'Queso', 'Patatas fritas', 'Churros con chocolate', 'Algodón de azúcar', 'Chicle',
+    'Huevo frito', 'Sopa de letras',
+  ],
+  'Personajes de cuento': [
+    'Pirata', 'Princesa', 'Dragón', 'Bruja', 'Mago', 'Superhéroe', 'Fantasma', 'Unicornio', 'Sirena', 'Hada', 'Robot',
+    'Vampiro', 'Extraterrestre', 'Momia', 'Lobo feroz', 'Ogro', 'Gigante', 'Monstruo del armario',
+  ],
+  'En el cole': [
+    'Mochila', 'Recreo', 'Pizarra', 'Lápiz', 'Goma de borrar', 'Tijeras', 'Comedor', 'Excursión', 'Autobús', 'Plastilina',
+    'Profe', 'Deberes', 'Estuche', 'Purpurina', 'Pegamento', 'Hacer la fila', 'Mancharse de pintura',
+  ],
+  'Para jugar': [
+    'Escondite', 'Pillapilla', 'Tobogán', 'Columpio', 'Globo', 'Pompas de jabón', 'Peluche', 'Cometa', 'Pelota', 'Patinete',
+    'Puzle', 'Comba', 'Cama elástica', 'Castillo hinchable', 'Yoyó', 'Marioneta', 'Videojuego', 'Muñeca',
+    'Coche teledirigido', 'Guerra de almohadas',
+  ],
+  'Cosas que dan risa': [
+    'Cosquillas', 'Hipo', 'Estornudo', 'Bigote de leche', 'Nariz de payaso', 'Calcetín con agujero', 'Zapatos al revés',
+    'Resbalón', 'Bailar como un robot', 'Pelos de loco', 'Poner caras raras', 'Trabalenguas', 'Pijama de dinosaurio',
+    'Patito de goma', 'Sombrero gigante', 'Ataque de risa', 'Sacar la lengua', 'Imitar a un mono', 'Ronquido',
+    'Gallina de goma', 'Gafas al revés',
+  ],
+  'Cosas de casa': [
+    'Bañera', 'Cepillo de dientes', 'Almohada', 'Nevera', 'Sofá', 'Escoba', 'Mando de la tele', 'Paraguas', 'Lavadora',
+    'Manta', 'Espejo', 'Cuchara', 'Zapatillas', 'Lámpara',
+  ],
+  'Sitios': [
+    'Playa', 'Piscina', 'Zoo', 'Circo', 'Cine', 'Castillo', 'Granja', 'Selva', 'La Luna', 'Parque de atracciones', 'Feria',
+    'Montaña', 'Biblioteca', 'Nave espacial',
+  ],
+  'Días especiales': [
+    'Cumpleaños', 'Carnaval', 'Reyes Magos', 'Ratoncito Pérez', 'Halloween', 'Regalo', 'Piñata', 'Disfraz', 'Cabalgata',
+    'Confeti', 'Árbol de Navidad', 'Roscón', 'Muñeco de nieve', 'Fuegos artificiales',
+  ],
+};
+
 const flatten = (packs) =>
   Object.entries(packs).flatMap(([category, words]) => words.map((word) => ({ category, word })));
 
-const LISTS = { andaluz: flatten(ANDALUZAS), general: flatten(GENERALES) };
+const LISTS = { andaluz: flatten(ANDALUZAS), general: flatten(GENERALES), infantil: flatten(INFANTILES) };
 
 /**
  * Elige una palabra que no haya salido todavía.
- * mode: 'mix' (mitad y mitad), 'andaluz' o 'general'.
+ * mode: 'mix' (mitad y mitad), 'andaluz', 'general' o 'infantil'.
  */
 export function pickWord(mode, used, rand) {
   const key = mode === 'mix' ? (rand(2) ? 'andaluz' : 'general') : mode;

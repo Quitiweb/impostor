@@ -49,6 +49,7 @@ Debe haber un solo proceso. Las salas se borran tras 6 horas sin uso.
 - De 3 a 20 jugadores. Impostores: 1 hasta 6 jugadores, 2 de 7 a 10, 3 de 11 a 15 y 4 desde 16. El anfitrión puede cambiarlo.
 - El grupo solo ve la palabra. Los impostores solo ven la categoría, y no saben quiénes son los otros impostores.
 - Los impostores se sortean en cada partida. Quien acaba de serlo lleva la mitad de papeletas en la siguiente, y la mitad de la mitad si repite, pero nunca cero.
+- Modo adulto (por defecto) o infantil, con palabras que conocen los peques.
 - Las palabras no se repiten hasta que han salido todas, aunque se cree otra sala.
 - Por turnos, cada uno dice una palabra relacionada y pasa el turno. Después se vota.
 - La votación es a ciegas: se ve cuántos votos tiene cada uno, no de quién son. El anfitrión puede hacerla pública.

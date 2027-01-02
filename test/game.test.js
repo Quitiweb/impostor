@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ANDALUZAS, GENERALES, INFANTILES } from '../src/words.js';
 import { Room, History, impostorsFor, maxImpostors } from '../src/game.js';
 
 function setup(n, settings = {}) {
@@ -218,4 +219,25 @@ test('sorteo de impostores: justo entre todos y con pocas rachas', () => {
   for (const t of total) assert.ok(Math.abs(t / N - 1 / 3) < 0.015, `reparto ${t / N}`);
   const rate = repeats / (2 * N);
   assert.ok(rate > 0.1 && rate < 0.25, `repite ${rate}`); // antes 0,33; nunca cero, para no delatar inocentes
+});
+
+test('modo infantil: solo palabras infantiles, y apagado por defecto', () => {
+  const kids = new Set(Object.values(INFANTILES).flat());
+  const s = setup(3);
+  assert.equal(s.room.settings.kids, false);
+  s.room.phase = 'lobby';
+  s.room.act(s.host, { type: 'settings', settings: { kids: true } });
+  for (let i = 0; i < 300; i++) {
+    s.room.act(s.host, { type: 'start' });
+    assert.ok(kids.has(s.room.game.word) && s.room.game.category in INFANTILES);
+    s.room.phase = 'end';
+  }
+});
+
+test('listas de palabras: sin repetir dentro de cada modo y que quepan en la tarjeta', () => {
+  for (const packs of [{ ...ANDALUZAS, ...GENERALES }, INFANTILES]) {
+    const all = Object.values(packs).flat();
+    assert.equal(new Set(all).size, all.length);
+    for (const w of all) assert.ok(w.length <= 26, w);
+  }
 });
