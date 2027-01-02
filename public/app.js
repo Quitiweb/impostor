@@ -63,6 +63,7 @@ let build = null; // versión de la web con la que se ha cargado esta página
 function apply(next) {
   if (build && next.build !== build) { location.reload(); return true; } // hay versión nueva: se recarga y sigue en la sala
   build = next.build;
+  if (!state) store.set('ultima', code);
   if (state && next.version < state.version) return false; // respuesta atrasada
   const before = state;
   state = next;
@@ -74,10 +75,14 @@ function apply(next) {
 }
 const myTurn = (s) => s?.phase === 'turns' && s.game.turn.id === s.you;
 
+function forget() { // ya no estoy en esta sala
+  store.set(`sala:${code}`, null);
+  if (store.get('ultima') === code) store.set('ultima', null);
+}
 function quit(message) {
   poll?.abort();
   poll = null;
-  if (code) store.set(`sala:${code}`, null);
+  if (code) forget();
   token = null; state = null; offline = false;
   if (message === 'Esta sala ya no existe') { code = null; history.replaceState(null, '', '/'); }
   render();
@@ -89,7 +94,7 @@ async function send(action) {
   busy = true;
   try {
     const next = await post(`rooms/${code}/action`, action);
-    if (next.left) { code = null; history.replaceState(null, '', '/'); quit(); } else apply(next);
+    if (next.left) { forget(); code = null; history.replaceState(null, '', '/'); quit(); } else apply(next);
   } catch (err) { toast(err.message); } finally { busy = false; }
 }
 
@@ -122,6 +127,7 @@ const RULES = `<details class="rules"><summary>Cómo se juega</summary><ol>
 </ol><p>Hay 1 impostor hasta 6 jugadores, 2 de 7 a 10, 3 de 11 a 15 y 4 desde 16. El grupo gana 1 punto por cabeza; cada impostor, 2.</p></details>`;
 
 function entryScreen() {
+  const last = !code && store.get('ultima');
   const rows = PARTS.map((p, i) => `<div class="part">
       ${btn('part', '‹', 'arrow', `data-i="${i}" data-d="-1" aria-label="${p.label} anterior"`)}
       <span>${p.label}</span>
@@ -131,7 +137,7 @@ function entryScreen() {
     head: code
       ? `<h1>Te están esperando</h1><p class="lead">Ponte nombre y cara para entrar en la sala.</p>`
       : `<h1 class="logo">El Impostor</h1><p class="lead">Todos saben la palabra menos uno. Cada uno con su móvil y a disimular.</p>`,
-    body: `<form id="entry">
+    body: `${last ? `<div class="back-in">${btn('rejoin', `Volver a la sala ${esc(last)}`)}<p>O crea otra nueva:</p></div>` : ''}<form id="entry">
       <div class="maker"><div class="face">${avatarSvg(me.avatar)}${btn('dice', 'Sorpréndeme', 'small')}</div><div class="parts">${rows}</div></div>
       <label for="name">Tu nombre</label>
       <input id="name" name="name" maxlength="14" autocomplete="nickname" autocapitalize="words" enterkeyhint="go" required value="${esc(me.name)}">
@@ -382,6 +388,13 @@ const ACTIONS = {
   part({ i, d }) { keepName(); me.avatar[i] = (me.avatar[i] + Number(d) + PARTS[i].size) % PARTS[i].size; render(); },
   dice() { keepName(); me.avatar = randomAvatar(); render(); },
   home() { keepName(); code = null; history.pushState(null, '', '/'); render(); },
+  rejoin() {
+    code = store.get('ultima');
+    token = store.get(`sala:${code}`);
+    history.pushState(null, '', `/sala/${code}`);
+    render();
+    if (token) listen();
+  },
   copy: copyLink,
   set: ({ key, value }) => send({ type: 'settings', settings: { [key]: JSON.parse(value) } }),
   kick: ({ id }) => confirm(`¿Sacar a ${player(id).name} de la sala?`) && send({ type: 'kick', target: id }),
