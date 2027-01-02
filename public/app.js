@@ -33,13 +33,16 @@ async function request(path, options = {}) {
   } catch (cause) {
     throw Object.assign(new Error('Sin conexión con la sala'), { cause, network: cause.name !== 'AbortError', aborted: cause.name === 'AbortError' });
   }
-  const body = await res.json().catch(() => ({ error: 'Respuesta inesperada' }));
+  const body = await res.json().catch(() => null);
+  // Mientras el servidor despierta o se actualiza contesta otro por él: eso es «sin conexión», no «la sala no existe».
+  if (!body || (!res.ok && !body.known)) throw Object.assign(new Error('Conectando con el juego, prueba en unos segundos'), { network: true });
   if (!res.ok) throw Object.assign(new Error(body.error), { status: res.status });
   return body;
 }
 const post = (path, body) => request(path, { method: 'POST', body: JSON.stringify(body) });
 
 let poll = null;
+let hiddenAt = Infinity;
 async function listen() {
   poll?.abort();
   const mine = poll = new AbortController();
@@ -57,6 +60,7 @@ async function listen() {
       render();
       await new Promise((r) => setTimeout(r, 1500));
     }
+    if (document.hidden && Date.now() - hiddenAt > 10 * 60_000) return; // pestaña olvidada: se reconecta al volver a ella
   }
 }
 let build = null; // versión de la web con la que se ha cargado esta página
@@ -100,7 +104,7 @@ async function send(action) {
 
 // Al desbloquear el móvil se vuelve a conectar al momento.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && token) { listen(); keepAwake(); } else closeCard();
+  if (document.hidden) { hiddenAt = Date.now(); closeCard(); } else if (token) { listen(); keepAwake(); }
 });
 let lock = null;
 async function keepAwake() { // solo disponible con https

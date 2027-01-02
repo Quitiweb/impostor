@@ -23,11 +23,11 @@ docker run --rm -p 3000:3000 -e PUBLIC_URL=http://$(ipconfig getifaddr en0):3000
 
 Las salas se guardan en `data/rooms.json`. Para con `Ctrl + C`, aplica el cambio y vuelve a lanzar `npm start`: los móviles se reconectan solos, cargan la versión nueva y siguen donde estaban, con sus puntos. Con `npm run dev` el servidor se reinicia solo al guardar cualquier cambio en `src` o `public`.
 
-La dirección tiene que ser la misma. Si cambia la IP del ordenador, hay que volver a invitar. En un servidor, `data` tiene que estar en un disco que se conserve entre versiones.
+La dirección tiene que ser la misma. Si cambia la IP del ordenador, hay que volver a invitar. En un servidor que no conserve los archivos, como Render gratuito, define las variables de Upstash: las salas se guardan allí, y sobreviven a las pausas y a cada versión nueva.
 
 ## Enlaces de invitación en casa
 
-WhatsApp no deja tocar direcciones como `http://192.168.1.20:3000`. Por eso la invitación se manda como `https://impostor.quitiweb.com/#…`, y el `index.html` de la raíz, publicado con GitHub Pages, lleva a la sala en la wifi. El QR apunta directo. Si el juego se abre desde un dominio o un túnel, se usa esa dirección.
+WhatsApp no deja tocar direcciones como `http://192.168.1.20:3000`. Por eso la invitación se manda como `https://quitiweb.github.io/impostor/#…`, y el `index.html` de la raíz, publicado con GitHub Pages, lleva a la sala en la wifi. El QR apunta directo. Si el juego se abre desde un dominio o un túnel, se usa esa dirección.
 
 ## Jugar desde fuera de casa
 
@@ -35,14 +35,15 @@ Publícalo en cualquier servidor que ejecute Node o Docker, detrás de https, y 
 
 Para un rato, sirve un túnel: `cloudflared tunnel --url http://localhost:3000`. Abre tú también la dirección que te dé, y el enlace de invitación saldrá bien.
 
-Debe haber un solo proceso. Las salas se borran tras 6 horas sin uso.
+Debe haber un solo proceso. Las salas se borran tras 48 horas sin uso.
 
 | Variable | Para qué | Por defecto |
 | --- | --- | --- |
 | `PORT` | Puerto | `3000` |
 | `PUBLIC_URL` | Dirección que llevan los enlaces y el QR | La que se use en el navegador |
 | `ROOMS_FILE` | Dónde se guardan las salas | `data/rooms.json` |
-| `LINK_URL` | Web que convierte las invitaciones de casa en enlaces que se pueden tocar. Vacía, se manda la IP | `https://impostor.quitiweb.com` |
+| `LINK_URL` | Web que convierte las invitaciones de casa en enlaces que se pueden tocar. Vacía, se manda la IP | `https://quitiweb.github.io/impostor` |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Guardar las salas en Upstash en lugar de en un archivo | |
 
 ## Reglas
 
@@ -64,6 +65,7 @@ Debe haber un solo proceso. Las salas se borran tras 6 horas sin uso.
 - `src/words.js`: las palabras, por categorías. Añade las vuestras aquí.
 - `src/game.js`: las reglas y lo que puede ver cada jugador.
 - `src/server.js`: HTTP y salas.
+- `src/store.js`: dónde se guardan las salas.
 - `public/`: la web, sin compilación.
 
 `npm test` ejecuta las pruebas.
