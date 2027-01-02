@@ -113,6 +113,7 @@ const RULES = `<details class="rules"><summary>Cómo se juega</summary><ol>
   <li>Todos veis la misma palabra secreta en el móvil, menos los impostores, que solo ven la categoría.</li>
   <li>Por turnos, cada uno dice en voz alta una palabra relacionada con la secreta. Ni muy clara, que el impostor la pilla, ni muy rara, que sospechan de ti.</li>
   <li>Al acabar la ronda, votáis quién creéis que es el impostor. El más votado queda fuera. Si hay empate, no sale nadie y se juega otra ronda.</li>
+  <li>Cuidado con los empates: si hay 3 seguidos, ganan los impostores. El anfitrión puede subirlo a 4 o 5.</li>
   <li>Si pilláis a todos los impostores, el último puede salvarse adivinando la palabra. Si no la acierta, gana el grupo.</li>
   <li>Los impostores ganan si quedan tantos como los demás.</li>
 </ol><p>Hay 1 impostor hasta 6 jugadores, 2 de 7 a 10, 3 de 11 a 15 y 4 desde 16. El grupo gana 1 punto por cabeza; cada impostor, 2.</p></details>`;
@@ -186,6 +187,7 @@ function lobbyScreen() {
           <h2>Turnos antes de votar</h2>${choice('laps', [[1, '1'], [2, '2'], [3, '3']])}
           <h2>El impostor ve la categoría</h2>${choice('hint', [[true, 'Sí'], [false, 'No']])}
           <h2>Votación</h2>${choice('openVotes', [[false, 'A ciegas'], [true, 'Se ve quién vota']])}
+          <h2>Empates seguidos para que ganen los impostores</h2>${choice('maxTies', [[3, '3'], [4, '4'], [5, '5']])}
         </div>
         <div class="dock">${missing > 0
           ? `<button class="main" disabled>${missing === 1 ? 'Falta 1 jugador' : `Faltan ${missing} jugadores`}</button>`
@@ -241,7 +243,7 @@ function voteScreen() {
   }).join('');
   const change = picked && picked !== myVote;
   return {
-    head: `<h1>¿Quién es el impostor?</h1><p class="lead">Discutidlo y votad cada uno en su móvil. ${state.game.openVotes ? 'Al final se verá quién ha votado a quién.' : 'El voto es secreto: solo se verá cuántos tiene cada uno.'}</p>`,
+    head: `<h1>¿Quién es el impostor?</h1><p class="lead">Discutidlo y votad cada uno en su móvil. ${state.game.openVotes ? 'Al final se verá quién ha votado a quién.' : 'El voto es secreto: solo se verá cuántos tiene cada uno.'}${state.game.ties === state.game.maxTies - 1 ? ' <b>Si empatáis otra vez, ganan los impostores.</b>' : ''}</p>`,
     body: `<ul class="people vote">${list}</ul>
       ${canVote ? `<div class="dock">${change ? btn('vote', `Votar a ${esc(player(picked).name)}`)
         : `<button class="main" disabled>${myVote ? `Has votado a ${esc(player(myVote).name)}` : 'Elige a alguien'}</button>`}</div>` : ''}
@@ -257,12 +259,12 @@ function votesList({ tally, votes }) {
 }
 
 function verdictScreen() {
-  const { verdict } = state.game;
+  const { verdict, ties, maxTies } = state.game;
   const out = verdict.out && player(verdict.out);
   const head = out
     ? `<div class="speaker ${verdict.impostor ? 'caught' : ''}">${avatarSvg(out.avatar)}<h1>${esc(out.name)} ${verdict.impostor ? 'era impostor' : 'no era impostor'}</h1></div>
        <p class="lead">${verdict.impostor ? '¡Pillado!' : 'Os habéis equivocado y queda fuera.'}</p>`
-    : `<h1>Empate</h1><p class="lead">No sale nadie. Toca otra ronda.</p>`;
+    : `<h1>Empate ${ties} de ${maxTies}</h1><p class="lead">${ties < maxTies ? 'No sale nadie. Toca otra ronda.' : 'No sale nadie y se acabaron las rondas: ganan los impostores.'}</p>`;
   return {
     head,
     body: `${votesList(verdict)}${isHost() ? `<div class="dock">${btn('next', 'Continuar')}</div>` : waiting(`Esperando a ${hostName()}`)}`,
@@ -295,7 +297,7 @@ function endScreen() {
   const scores = [...state.players].sort((a, b) => b.score - a.score);
   return {
     head: `<h1>${groupWon ? 'Gana el grupo' : several ? 'Ganan los impostores' : 'Gana el impostor'}</h1>
-      <p class="lead">${result.guessed ? 'Lo habéis pillado, pero ha acertado la palabra.' : groupWon ? 'No se os escapa una.' : 'Os la han colado.'}</p>`,
+      <p class="lead">${result.byTies ? `${state.game.maxTies} empates seguidos y no los habéis pillado.` : result.guessed ? 'Lo habéis pillado, pero ha acertado la palabra.' : groupWon ? 'No se os escapa una.' : 'Os la han colado.'}</p>`,
     body: `<p class="round">La palabra era</p>${plaque(word, category)}
       <p class="round">${several ? 'Los impostores eran' : 'El impostor era'}</p><ul class="people">${impostors.map((p) => chip(p)).join('')}</ul>
       <p class="round">Puntos</p><ol class="scores">${scores.map((p) => `<li>${avatarSvg(p.avatar)}<b>${esc(p.name)}</b><span>${p.score}</span></li>`).join('')}</ol>

@@ -44,6 +44,7 @@ Debe haber un solo proceso: las salas viven en memoria y se pierden al reiniciar
 - Por turnos, cada uno dice una palabra relacionada y pasa el turno. Después se vota.
 - La votación es a ciegas: se ve cuántos votos tiene cada uno, no de quién son. El anfitrión puede hacerla pública.
 - El más votado queda fuera. Si hay empate, no sale nadie y se juega otra ronda.
+- Con 3 empates seguidos ganan los impostores. El anfitrión puede subirlo a 4 o 5. Si sale alguien, la cuenta vuelve a cero.
 - El último impostor pillado puede ganar si adivina la palabra en voz alta. Alguien del grupo marca si ha acertado.
 - Los impostores ganan si quedan tantos como los demás.
 - Puntos: 1 para cada jugador del grupo si gana, 2 para cada impostor si ganan ellos.

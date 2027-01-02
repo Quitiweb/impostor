@@ -62,7 +62,7 @@ test('el impostor pillado gana si acierta la palabra', () => {
   s.room.act(s.host, { type: 'next' });
   assert.throws(() => s.room.act(s.imps[0], { type: 'judge', correct: true }));
   s.room.act(s.civs[1], { type: 'judge', correct: true });
-  assert.deepEqual(s.room.game.result, { winner: 'impostors', guessed: true });
+  assert.deepEqual(s.room.game.result, { winner: 'impostors', guessed: true, byTies: false });
   assert.equal(s.room.players.get(s.imps[0].id).score, 2);
 });
 
@@ -157,4 +157,32 @@ test('votación a ciegas por defecto: no se envía quién vota a quién', () => 
     s.room.act(s.host, { type: 'next' });
     assert.equal(s.room.phase, 'guess'); check();
   }
+});
+
+test('con varios empates seguidos ganan los impostores', () => {
+  const tie = (s) => {
+    s.talk();
+    const alive = s.ps.filter((p) => s.room.game.people.get(p.id).alive);
+    alive.forEach((p, i) => s.room.act(p, { type: 'vote', target: alive[(i + 1) % alive.length].id }));
+    s.room.act(s.host, { type: 'next' });
+  };
+  for (const maxTies of [3, 4, 5]) {
+    const s = setup(5);
+    s.room.phase = 'lobby';
+    s.room.act(s.host, { type: 'settings', settings: { maxTies } });
+    s.room.act(s.host, { type: 'start' });
+    s.ready();
+    for (let i = 1; i < maxTies; i++) { tie(s); assert.equal(s.room.phase, 'turns'); }
+    tie(s);
+    assert.deepEqual(s.room.game.result, { winner: 'impostors', guessed: false, byTies: true });
+  }
+  // si sale alguien, la cuenta vuelve a cero
+  const s = setup(6);
+  assert.equal(s.room.settings.maxTies, 3);
+  s.ready(); tie(s); tie(s);
+  s.talk(); s.vote(s.civs[0], s.civs[1]); s.room.act(s.host, { type: 'next' });
+  tie(s); tie(s);
+  assert.equal(s.room.phase, 'turns');
+  tie(s);
+  assert.equal(s.room.game.result.byTies, true);
 });

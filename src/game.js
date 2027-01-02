@@ -47,7 +47,7 @@ export class Room {
     this.players = new Map(); // id -> jugador, en orden de llegada
     this.creatorId = null;
     this.hostId = null;
-    this.settings = { impostors: 0, laps: 1, hint: true, words: 'mix', openVotes: false }; // impostors 0 = automático
+    this.settings = { impostors: 0, laps: 1, hint: true, words: 'mix', openVotes: false, maxTies: 3 }; // impostors 0 = automático
     this.used = new Set();
     this.game = null;
   }
@@ -142,7 +142,7 @@ export class Room {
     const { word, category } = pickWord(this.settings.words, this.used, rand);
     this.game = {
       word, category, count, hint: this.settings.hint, laps: this.settings.laps,
-      openVotes: this.settings.openVotes,
+      openVotes: this.settings.openVotes, maxTies: this.settings.maxTies, ties: 0,
       people: new Map(players.map((p) => [p.id, {
         id: p.id, name: p.name, avatar: p.avatar, impostor: impostors.has(p.id),
         alive: true, ready: false, left: false,
@@ -183,6 +183,7 @@ export class Room {
     const leaders = Object.keys(tally).filter((id) => tally[id] === top);
     const out = leaders.length === 1 ? g.people.get(leaders[0]) : null; // el empate no echa a nadie
     if (out) out.alive = false;
+    g.ties = out ? 0 : g.ties + 1; // empates seguidos
     g.verdict = { out: out?.id ?? null, impostor: out?.impostor ?? false, tally, votes: { ...g.votes } };
     this.phase = 'verdict';
   }
@@ -194,12 +195,13 @@ export class Room {
     // El último impostor pillado tiene una oportunidad: adivinar la palabra.
     if (winner === 'group' && out?.impostor && !out.left) this.phase = 'guess';
     else if (winner) this.finish(winner);
+    else if (g.ties >= g.maxTies) this.finish('impostors', { byTies: true });
     else this.startTurns();
   }
 
-  finish(winner, guessed = false) {
+  finish(winner, { guessed = false, byTies = false } = {}) {
     const g = this.game;
-    g.result = { winner, guessed };
+    g.result = { winner, guessed, byTies };
     for (const person of g.people.values()) {
       const player = this.players.get(person.id);
       if (!player) continue;
@@ -225,6 +227,7 @@ export class Room {
         if ([0, 1, 2, 3, 4].includes(s.impostors)) this.settings.impostors = s.impostors;
         if ([1, 2, 3].includes(s.laps)) this.settings.laps = s.laps;
         if (typeof s.hint === 'boolean') this.settings.hint = s.hint;
+        if ([3, 4, 5].includes(s.maxTies)) this.settings.maxTies = s.maxTies;
         if (typeof s.openVotes === 'boolean') this.settings.openVotes = s.openVotes;
         if (['mix', 'andaluz', 'general'].includes(s.words)) this.settings.words = s.words;
         break;
@@ -259,7 +262,7 @@ export class Room {
       case 'judge': // quien sabe la palabra dice si el impostor la ha acertado
         during('guess');
         if (!me || me.impostor) fail('Lo tiene que decir alguien que sepa la palabra', 403);
-        this.finish(action.correct === true ? 'impostors' : 'group', action.correct === true);
+        this.finish(action.correct === true ? 'impostors' : 'group', { guessed: action.correct === true });
         break;
       case 'kick':
         host();
@@ -295,7 +298,7 @@ export class Room {
     const me = g.people.get(playerId);
     const ended = this.phase === 'end';
     out.game = {
-      count: g.count, round: g.round, laps: g.laps, hint: g.hint, openVotes: g.openVotes,
+      count: g.count, round: g.round, laps: g.laps, hint: g.hint, openVotes: g.openVotes, ties: g.ties, maxTies: g.maxTies,
       people: [...g.people.values()].map((p) => ({
         id: p.id, name: p.name, avatar: p.avatar, alive: p.alive, left: p.left, ready: p.ready,
         voted: p.id in g.votes, ...(ended && { impostor: p.impostor }),
