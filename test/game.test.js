@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Room, impostorsFor, maxImpostors } from '../src/game.js';
+import { Room, History, impostorsFor, maxImpostors } from '../src/game.js';
 
 function setup(n, settings = {}) {
   const room = new Room('TEST');
@@ -187,4 +187,35 @@ test('con varios empates seguidos ganan los impostores', () => {
   assert.equal(s.room.phase, 'turns');
   tie(s);
   assert.equal(s.room.game.result.byTies, true);
+});
+
+test('una sala nueva no repite las palabras de la anterior', () => {
+  const history = new History();
+  const seen = [];
+  for (let r = 0; r < 20; r++) { // 20 salas de 5 partidas, guardando y recuperando entre medias
+    const room = new Room(`R${r}`, new History(JSON.parse(JSON.stringify(history))));
+    room.history = history;
+    const ps = ['A', 'B', 'C'].map((n) => room.join(n, []));
+    room.settings.words = 'andaluz';
+    for (let i = 0; i < 5; i++) { room.phase = 'end'; room.act(ps[0], { type: 'start' }); seen.push(room.game.word); }
+  }
+  assert.equal(new Set(seen).size, 100);
+});
+
+test('sorteo de impostores: justo entre todos y con pocas rachas', () => {
+  const players = Array.from({ length: 6 }, (_, i) => ({ id: String(i), name: `J${i}` }));
+  const history = new History();
+  const N = 60000;
+  const total = Array(6).fill(0);
+  let repeats = 0;
+  let last = new Set();
+  for (let k = 0; k < N; k++) {
+    const now = history.drawImpostors(players, 2);
+    assert.equal(now.size, 2);
+    for (const id of now) { total[id]++; if (last.has(id)) repeats++; }
+    last = now;
+  }
+  for (const t of total) assert.ok(Math.abs(t / N - 1 / 3) < 0.015, `reparto ${t / N}`);
+  const rate = repeats / (2 * N);
+  assert.ok(rate > 0.1 && rate < 0.25, `repite ${rate}`); // antes 0,33; nunca cero, para no delatar inocentes
 });

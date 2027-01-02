@@ -7,7 +7,7 @@ import { networkInterfaces } from 'node:os';
 import { createHash, randomInt } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { Room, GameError } from './game.js';
+import { Room, History, GameError } from './game.js';
 
 const PUBLIC = fileURLToPath(new URL('../public/', import.meta.url));
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -40,6 +40,8 @@ export function createServer({ file = null } = {}) {
   const build = webVersion();
   const rooms = new Map(); // code -> { room, waiters: Set, seen: Map(id -> {timer, open}), used }
 
+  let history = new History();
+
   let saveTimer = null;
   function saveNow() {
     clearTimeout(saveTimer);
@@ -47,7 +49,7 @@ export function createServer({ file = null } = {}) {
     if (!file) return;
     try {
       mkdirSync(path.dirname(file), { recursive: true });
-      const data = [...rooms.values()].map(({ room, used }) => ({ room, used }));
+      const data = { history, rooms: [...rooms.values()].map(({ room, used }) => ({ room, used })) };
       writeFileSync(`${file}.tmp`, JSON.stringify(data), { mode: 0o600 });
       renameSync(`${file}.tmp`, file); // de golpe, para no dejar nunca un archivo a medias
     } catch (err) {
@@ -63,10 +65,11 @@ export function createServer({ file = null } = {}) {
       if (err.code !== 'ENOENT') console.error('No se han podido recuperar las salas:', err.message);
       return;
     }
-    for (const saved of data) {
+    try { history = new History(data.history); } catch { /* se empieza de cero */ }
+    for (const saved of Array.isArray(data) ? data : data.rooms ?? []) {
       if (Date.now() - saved.used > ROOM_TTL_MS) continue;
       try {
-        const room = Room.fromJSON(saved.room);
+        const room = Room.fromJSON(saved.room, history);
         const entry = { room, waiters: new Set(), seen: new Map(), used: saved.used };
         rooms.set(room.code, entry);
         for (const id of room.players.keys()) markSeen(entry, id, 0); // si no vuelven, saldrán sin conexión
@@ -78,7 +81,7 @@ export function createServer({ file = null } = {}) {
     if (rooms.size >= MAX_ROOMS) throw new GameError('Hay demasiadas salas abiertas, prueba en un rato', 503);
     let code;
     do code = Array.from({ length: 6 }, () => LETTERS[randomInt(LETTERS.length)]).join(''); while (rooms.has(code));
-    const entry = { room: new Room(code), waiters: new Set(), seen: new Map(), used: Date.now() };
+    const entry = { room: new Room(code, history), waiters: new Set(), seen: new Map(), used: Date.now() };
     rooms.set(code, entry);
     return entry;
   }

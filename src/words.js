@@ -74,7 +74,7 @@ const flatten = (packs) =>
 const LISTS = { andaluz: flatten(ANDALUZAS), general: flatten(GENERALES) };
 
 /**
- * Elige una palabra que no haya salido en la sala.
+ * Elige una palabra que no haya salido todavía.
  * mode: 'mix' (mitad y mitad), 'andaluz' o 'general'.
  */
 export function pickWord(mode, used, rand) {

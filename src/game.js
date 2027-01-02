@@ -39,8 +39,42 @@ function cleanAvatar(raw) {
   });
 }
 
+/**
+ * Lo que se recuerda entre salas: palabras que ya han salido y quién lleva una racha de impostor.
+ * Así, crear una sala nueva no repite palabras ni olvida las rachas.
+ */
+export class History {
+  constructor({ words = [], streaks = [] } = {}) {
+    this.words = new Set(words);
+    this.streaks = new Map(streaks); // nombre -> partidas seguidas de impostor
+  }
+
+  toJSON() { return { words: [...this.words], streaks: [...this.streaks].slice(-500) }; }
+
+  static key(name) { return name.toLocaleLowerCase('es'); }
+
+  /** Sorteo con pesos: cada partida seguida de impostor reduce a la mitad las papeletas, sin llegar a cero. */
+  drawImpostors(players, count) {
+    const pool = players.map((p) => ({ id: p.id, tickets: 64 >> Math.min(6, this.streaks.get(History.key(p.name)) ?? 0) }));
+    const chosen = new Set();
+    while (chosen.size < count) {
+      let ticket = rand(pool.reduce((sum, p) => sum + p.tickets, 0));
+      const i = pool.findIndex((p) => (ticket -= p.tickets) < 0);
+      chosen.add(pool.splice(i, 1)[0].id);
+    }
+    for (const p of players) {
+      const key = History.key(p.name);
+      const streak = chosen.has(p.id) ? (this.streaks.get(key) ?? 0) + 1 : 0;
+      this.streaks.delete(key);
+      if (streak) this.streaks.set(key, streak);
+    }
+    return chosen;
+  }
+}
+
 export class Room {
-  constructor(code) {
+  constructor(code, history = new History()) {
+    this.history = history;
     this.code = code;
     this.version = 1;
     this.phase = 'lobby'; // lobby · reveal · turns · vote · verdict · guess · end
@@ -48,7 +82,6 @@ export class Room {
     this.creatorId = null;
     this.hostId = null;
     this.settings = { impostors: 0, laps: 1, hint: true, words: 'mix', openVotes: false, maxTies: 3 }; // impostors 0 = automático
-    this.used = new Set();
     this.game = null;
   }
 
@@ -57,19 +90,21 @@ export class Room {
   // ---------- guardar y recuperar ----------
   toJSON() {
     const g = this.game;
+    const { history, ...room } = this; // el historial se guarda aparte, es común a todas las salas
     return {
-      ...this, players: [...this.players.values()], used: [...this.used],
+      ...room, players: [...this.players.values()],
       game: g && { ...g, people: [...g.people.values()] },
     };
   }
 
-  static fromJSON(data) {
+  static fromJSON({ used = [], ...data }, history) {
     const byId = (list) => new Map(list.map((p) => [p.id, p]));
-    const room = new Room(data.code);
+    const room = new Room(data.code, history);
+    used.forEach((word) => room.history.words.add(word)); // formato anterior: cada sala tenía su lista
     const { settings } = room;
     Object.assign(room, data, {
       settings: { ...settings, ...data.settings }, // por si la versión nueva trae ajustes que antes no había
-      players: byId(data.players), used: new Set(data.used),
+      players: byId(data.players),
       version: data.version + 1000, // mayor que cualquier versión que ya tenga un móvil
     });
     try {
@@ -165,9 +200,8 @@ export class Room {
     if (players.length < MIN_PLAYERS) fail(`Hacen falta ${MIN_PLAYERS} jugadores como mínimo`);
     const count = Math.min(this.settings.impostors || impostorsFor(players.length), maxImpostors(players.length));
     const ids = players.map((p) => p.id);
-    const impostors = new Set();
-    while (impostors.size < count) impostors.add(ids[rand(ids.length)]);
-    const { word, category } = pickWord(this.settings.words, this.used, rand);
+    const impostors = this.history.drawImpostors(players, count);
+    const { word, category } = pickWord(this.settings.words, this.history.words, rand);
     this.game = {
       word, category, count, hint: this.settings.hint, laps: this.settings.laps,
       openVotes: this.settings.openVotes, maxTies: this.settings.maxTies, ties: 0,
