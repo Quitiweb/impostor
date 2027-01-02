@@ -19,6 +19,12 @@ docker build -t impostor .
 docker run --rm -p 3000:3000 -e PUBLIC_URL=http://$(ipconfig getifaddr en0):3000 impostor
 ```
 
+## Actualizar con una partida a medias
+
+Las salas se guardan en `data/rooms.json`. Para con `Ctrl + C`, aplica el cambio y vuelve a lanzar `npm start`: los móviles se reconectan solos, cargan la versión nueva y siguen donde estaban, con sus puntos. Con `npm run dev` el servidor se reinicia solo al guardar cualquier cambio en `src` o `public`.
+
+La dirección tiene que ser la misma. Si cambia la IP del ordenador, hay que volver a invitar. En un servidor, `data` tiene que estar en un disco que se conserve entre versiones.
+
 ## Enlaces de invitación en casa
 
 WhatsApp no deja tocar direcciones como `http://192.168.1.20:3000`. Por eso la invitación se manda como `https://impostor.quitiweb.com/#…`, y el `index.html` de la raíz, publicado con GitHub Pages, lleva a la sala en la wifi. El QR apunta directo. Si el juego se abre desde un dominio o un túnel, se usa esa dirección.
@@ -29,18 +35,19 @@ Publícalo en cualquier servidor que ejecute Node o Docker, detrás de https, y 
 
 Para un rato, sirve un túnel: `cloudflared tunnel --url http://localhost:3000`. Abre tú también la dirección que te dé, y el enlace de invitación saldrá bien.
 
-Debe haber un solo proceso: las salas viven en memoria y se pierden al reiniciar. Se borran tras 6 horas sin uso.
+Debe haber un solo proceso. Las salas se borran tras 6 horas sin uso.
 
 | Variable | Para qué | Por defecto |
 | --- | --- | --- |
 | `PORT` | Puerto | `3000` |
 | `PUBLIC_URL` | Dirección que llevan los enlaces y el QR | La que se use en el navegador |
+| `ROOMS_FILE` | Dónde se guardan las salas | `data/rooms.json` |
 | `LINK_URL` | Web que convierte las invitaciones de casa en enlaces que se pueden tocar. Vacía, se manda la IP | `https://impostor.quitiweb.com` |
 
 ## Reglas
 
 - De 3 a 20 jugadores. Impostores: 1 hasta 6 jugadores, 2 de 7 a 10, 3 de 11 a 15 y 4 desde 16. El anfitrión puede cambiarlo.
-- El grupo ve la palabra y su categoría. Los impostores solo ven la categoría, y no saben quiénes son los otros impostores.
+- El grupo solo ve la palabra. Los impostores solo ven la categoría, y no saben quiénes son los otros impostores.
 - Por turnos, cada uno dice una palabra relacionada y pasa el turno. Después se vota.
 - La votación es a ciegas: se ve cuántos votos tiene cada uno, no de quién son. El anfitrión puede hacerla pública.
 - El más votado queda fuera. Si hay empate, no sale nadie y se juega otra ronda.

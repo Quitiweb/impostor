@@ -1,9 +1,10 @@
-// Servidor HTTP sin dependencias. Las salas viven en memoria.
+// Servidor HTTP sin dependencias. Las salas viven en memoria y se copian a un archivo para sobrevivir a un reinicio.
 // Los móviles se enteran de los cambios con "long polling": funciona en cualquier wifi, proxy o túnel.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
-import { randomInt } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Room, GameError } from './game.js';
@@ -28,8 +29,50 @@ function lanAddress() {
   return (all.find((i) => i.address.startsWith('192.168.')) ?? all[0])?.address ?? null;
 }
 
-export function createServer() {
+/** Cambia cuando cambia la web: así los móviles saben que tienen que recargar. */
+function webVersion() {
+  const hash = createHash('sha1');
+  for (const name of readdirSync(PUBLIC).sort()) if (TYPES[path.extname(name)]) hash.update(readFileSync(path.join(PUBLIC, name)));
+  return hash.digest('hex').slice(0, 10);
+}
+
+export function createServer({ file = null } = {}) {
+  const build = webVersion();
   const rooms = new Map(); // code -> { room, waiters: Set, seen: Map(id -> {timer, open}), used }
+
+  let saveTimer = null;
+  function saveNow() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    if (!file) return;
+    try {
+      mkdirSync(path.dirname(file), { recursive: true });
+      const data = [...rooms.values()].map(({ room, used }) => ({ room, used }));
+      writeFileSync(`${file}.tmp`, JSON.stringify(data), { mode: 0o600 });
+      renameSync(`${file}.tmp`, file); // de golpe, para no dejar nunca un archivo a medias
+    } catch (err) {
+      console.error('No se pueden guardar las salas; se perderán al reiniciar:', err.message);
+      file = null;
+    }
+  }
+  const save = () => { if (file) saveTimer ??= setTimeout(saveNow, 300).unref(); };
+
+  function restore() {
+    let data;
+    try { data = JSON.parse(readFileSync(file, 'utf8')); } catch (err) {
+      if (err.code !== 'ENOENT') console.error('No se han podido recuperar las salas:', err.message);
+      return;
+    }
+    for (const saved of data) {
+      if (Date.now() - saved.used > ROOM_TTL_MS) continue;
+      try {
+        const room = Room.fromJSON(saved.room);
+        const entry = { room, waiters: new Set(), seen: new Map(), used: saved.used };
+        rooms.set(room.code, entry);
+        for (const id of room.players.keys()) markSeen(entry, id, 0); // si no vuelven, saldrán sin conexión
+      } catch (err) { console.error('Sala descartada:', err.message); }
+    }
+  }
 
   function newRoom() {
     if (rooms.size >= MAX_ROOMS) throw new GameError('Hay demasiadas salas abiertas, prueba en un rato', 503);
@@ -41,6 +84,7 @@ export function createServer() {
   }
 
   function notify(entry) {
+    save();
     for (const waiter of [...entry.waiters]) if (waiter.since !== entry.room.version) waiter.reply();
   }
 
@@ -99,6 +143,7 @@ export function createServer() {
       try {
         const p = entry.room.join(body.name, body.avatar);
         markSeen(entry, p.id, 0);
+        save();
         return json(res, 201, { code: entry.room.code, token: p.token });
       } catch (err) { rooms.delete(entry.room.code); throw err; }
     }
@@ -133,7 +178,7 @@ export function createServer() {
       };
       waiter.reply = () => {
         close();
-        if (room.players.has(player.id)) json(res, 200, room.view(player.id));
+        if (room.players.has(player.id)) json(res, 200, { ...room.view(player.id), build });
         else json(res, 401, { error: 'Ya no estás en esta sala' });
       };
       res.on('close', close);
@@ -149,7 +194,7 @@ export function createServer() {
       room.act(player, body);
       if (!room.players.size) rooms.delete(room.code);
       notify(entry);
-      return json(res, 200, room.players.has(player.id) ? room.view(player.id) : { left: true });
+      return json(res, 200, room.players.has(player.id) ? { ...room.view(player.id), build } : { left: true });
     }
     throw new GameError('No existe', 404);
   }
@@ -189,19 +234,23 @@ export function createServer() {
       json(res, known ? err.status : 500, { error: known ? err.message : 'Algo ha fallado en el servidor' });
     }
   });
-  server.on('close', () => clearInterval(sweep));
-  return server;
+  server.on('close', () => { clearInterval(sweep); clearTimeout(saveTimer); });
+  if (file) restore();
+  return Object.assign(server, { saveNow, roomCount: () => rooms.size });
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const port = Number(process.env.PORT) || 3000;
-  createServer().listen(port, () => {
+  const file = process.env.ROOMS_FILE || fileURLToPath(new URL('../data/rooms.json', import.meta.url));
+  const server = createServer({ file });
+  server.listen(port, () => {
     const lan = lanAddress();
     console.log('\n  El Impostor está en marcha\n');
     console.log(`  En este ordenador:        http://localhost:${port}`);
     if (lan) console.log(`  En los móviles (wifi):    http://${lan}:${port}`);
     if (process.env.PUBLIC_URL) console.log(`  Dirección pública:        ${process.env.PUBLIC_URL}`);
+    if (server.roomCount()) console.log(`  Salas recuperadas:        ${server.roomCount()}`);
     console.log('\n  Para pararlo: Ctrl + C\n');
   });
-  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(0));
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { server.saveNow(); process.exit(0); });
 }

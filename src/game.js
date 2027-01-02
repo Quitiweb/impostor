@@ -54,6 +54,34 @@ export class Room {
 
   touch() { this.version++; }
 
+  // ---------- guardar y recuperar ----------
+  toJSON() {
+    const g = this.game;
+    return {
+      ...this, players: [...this.players.values()], used: [...this.used],
+      game: g && { ...g, people: [...g.people.values()] },
+    };
+  }
+
+  static fromJSON(data) {
+    const byId = (list) => new Map(list.map((p) => [p.id, p]));
+    const room = new Room(data.code);
+    const { settings } = room;
+    Object.assign(room, data, {
+      settings: { ...settings, ...data.settings }, // por si la versión nueva trae ajustes que antes no había
+      players: byId(data.players), used: new Set(data.used),
+      version: data.version + 1000, // mayor que cualquier versión que ya tenga un móvil
+    });
+    try {
+      if (data.game) room.game = { ties: 0, ...room.settings, ...data.game, people: byId(data.game.people) };
+      for (const id of room.players.keys()) room.view(id);
+    } catch { // partida incompatible con esta versión: se conserva la sala, con sus jugadores y puntos
+      room.game = null;
+      room.phase = 'lobby';
+    }
+    return room;
+  }
+
   // ---------- jugadores ----------
   join(rawName, rawAvatar) {
     if (this.players.size >= MAX_PLAYERS) fail('La sala está llena', 409);
@@ -313,7 +341,7 @@ export class Room {
       card: me ? {
         impostor: me.impostor,
         word: me.impostor ? null : g.word,
-        category: !me.impostor || g.hint ? g.category : null,
+        category: me.impostor && g.hint ? g.category : null, // el grupo no sabe qué pista tiene el impostor
       } : null,
       ...(ended && { word: g.word, category: g.category }),
     };

@@ -43,6 +43,8 @@ test('la palabra no llega nunca al impostor ni a quien mira', () => {
       }
       for (const p of [...s.civs, late]) for (const q of s.room.view(p.id).game.people) assert.ok(!('impostor' in q));
       assert.equal(s.room.view(s.civs[0].id).game.card.word, s.room.game.word);
+      for (const p of s.civs) assert.ok(!JSON.stringify(s.room.view(p.id)).includes(s.room.game.category), 'el grupo no ve la categoría');
+      for (const p of s.imps) assert.equal(s.room.view(p.id).game.card.category, hint ? s.room.game.category : null);
       assert.equal(s.room.view(late.id).game.card, null);
     };
     check(); s.ready(); check(); s.talk(); check();

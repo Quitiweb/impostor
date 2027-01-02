@@ -59,7 +59,10 @@ async function listen() {
     }
   }
 }
+let build = null; // versión de la web con la que se ha cargado esta página
 function apply(next) {
+  if (build && next.build !== build) { location.reload(); return true; } // hay versión nueva: se recarga y sigue en la sala
+  build = next.build;
   if (state && next.version < state.version) return false; // respuesta atrasada
   const before = state;
   state = next;
@@ -332,7 +335,7 @@ function render() {
   $('card').hidden = !card;
   if (!card) closeCard();
   const front = document.querySelector('#card .front');
-  const html = !card ? '' : card.impostor ? plaque('Eres el impostor', card.category) : plaque(card.word, card.category);
+  const html = !card ? '' : card.impostor ? plaque('Eres el impostor', card.category) : plaque(card.word, 'Tu palabra');
   if (painted.front !== html) { painted.front = html; front.innerHTML = html; }
 }
 

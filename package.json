@@ -7,7 +7,7 @@
   "engines": { "node": ">=18" },
   "scripts": {
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
+    "dev": "node --watch-path=./src --watch-path=./public src/server.js",
     "test": "node --test test/game.test.js test/server.test.js"
   }
 }
